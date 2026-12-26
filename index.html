@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rOAXeqm95mKt6wOe/jEyOXm0mDUnzmfI8m38pOvhado=' 'sha256-PsrMsCE0nlcwkM94vb2LKgA4lTm79t9ASpqCtvdtMEg='; style-src 'sha256-X0V2OAv+UUoEfXgHu2RAACDPZcp2VUrKq6Bnt0zEypw=' 'sha256-JoVdQVhJJ9fjGMxX+7rF2lSpgw8QKNxDoBhcjnJ/If8=' 'sha256-om60pfGrVPBlx+MBk7p8XGDq4dYAHQXJx1qfWltdJ6s=' 'sha256-34bYTmoGhD8lehgjYfz0DSiVif7OgNYtkHZqdu+np9Q='; style-src-attr 'unsafe-inline'; img-src 'self'; font-src data:; connect-src https://btbqngxgxsvbcocxxdhk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rOAXeqm95mKt6wOe/jEyOXm0mDUnzmfI8m38pOvhado=' 'sha256-pLKwEOiKgyTmmBZsNn2NMGiQLFVhojnjMYMpzBs+QZo='; style-src 'sha256-X0V2OAv+UUoEfXgHu2RAACDPZcp2VUrKq6Bnt0zEypw=' 'sha256-JoVdQVhJJ9fjGMxX+7rF2lSpgw8QKNxDoBhcjnJ/If8=' 'sha256-hX+NAAXzSPBIHBW+6HS/SWsQT4dUF/7Q4Eaobcp33V4=' 'sha256-34bYTmoGhD8lehgjYfz0DSiVif7OgNYtkHZqdu+np9Q='; style-src-attr 'unsafe-inline'; img-src 'self'; font-src data:; connect-src https://btbqngxgxsvbcocxxdhk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>התפריט השבועי</title>
 <meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. לשונית נפרדת לפעילות גופנית עם תוכנית אימונים. תזכורות לארוחות ולפעילות, והגדרת מספר הארוחות והשעות לכל יום. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
@@ -69,7 +69,7 @@ main{padding-block:22px 170px}
 #nav svg{width:26px;height:26px}#nav [aria-pressed=true]{color:var(--link);font-weight:700;box-shadow:inset 0 4px var(--link)}
 .seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:4px;background:var(--pale);border-radius:14px;padding:4px}
 .seg button{border-radius:11px;padding:6px 4px;font-weight:600}.seg [aria-pressed=true]{background:var(--red);color:#fff;font-weight:700}
-.note{color:var(--soft);margin:10px 0 0}.wk{color:var(--link);font-weight:700;padding-inline:0}
+.note{color:var(--soft);margin:10px 0 0}.wk{color:var(--link);font-weight:700;padding-inline:0}.wknav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px}.wknav b{text-align:center}
 .act{display:flex;align-items:center;gap:6px;padding-block:14px;border-bottom:1px solid var(--line)}
 .act .bd{flex:1;display:flex;align-items:center;gap:12px;text-align:start;padding:0}.act .art{width:54px;height:54px;flex:none}
 .act h3{font-size:20px;overflow-wrap:anywhere}.act small{display:block;font-size:15px;color:var(--soft)}.act time{background:var(--lemon);color:#2b1218;font-weight:700;border-radius:9px;padding:3px 10px;flex:none}
@@ -124,7 +124,7 @@ summary .ic{transition:transform .15s}details[open] summary .ic{transform:rotate
 <script src="vendor/supabase.js"></script>
 <script>
 {
-const VER='v1.1';
+const VER='v1.2';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=x=>JSON.parse(JSON.stringify(x));
 const NAMES=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],SHORT=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 // * = קל לאכול גם כשאין תיאבון
@@ -158,6 +158,15 @@ let view='food',wk=0;
 const dateOf=d=>{const x=new Date();x.setDate(x.getDate()-x.getDay()+d+7*wk);return x},iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
 const future=d=>iso(dateOf(d))>iso(new Date());
 const key=(d,m,x)=>iso(dateOf(d))+'|'+m+'|'+x;
+// תפריט לכל שבוע: days[d].weeks[תחילת שבוע] הוא צילום עצמאי של אותו שבוע.
+// שבוע בלי צילום יורש את הצילום האחרון שלפניו, או את התבנית הבסיסית.
+const wkStart=o=>{const x=new Date();x.setDate(x.getDate()-x.getDay()+7*o);return iso(x)};
+const mealsOf=(d,o=wk)=>{for(let k=o;k>=-52;k--){const w=days[d].weeks?.[wkStart(k)];if(w?.meals)return w.meals}return days[d].meals};
+const materialize=(d,o=wk)=>{const D=days[d];D.weeks??={};const k=wkStart(o);if(!D.weeks[k])D.weeks[k]={meals:copy(mealsOf(d,o))};const old=wkStart(-52);for(const x in D.weeks)if(x<old)delete D.weeks[x];return D.weeks[k].meals};
+const setMeals=(d,meals)=>{materialize(d);days[d].weeks[wkStart(wk)].meals=meals};
+const fmtD=d=>`${dateOf(d).getDate()}.${dateOf(d).getMonth()+1}`;
+const wkLabel=()=>wk===0?'השבוע':wk===1?'שבוע הבא':wk===-1?'שבוע שעבר':wk>0?'בעוד '+wk+' שבועות':'לפני '+(-wk)+' שבועות';
+const wkNav=()=>`<div class="wknav"><button class="btn" data-a="wkprev" ${wk<=-8?'disabled':''}>שבוע קודם</button><b>${wkLabel()} <span class="date">${fmtD(0)}–${fmtD(6)}</span></b><button class="btn" data-a="wknext" ${wk>=12?'disabled':''}>שבוע הבא</button></div>`;
 const KEY='sb_publishable_Of5qMA4Ah3-RIlVs0O9waQ_jzs9fY_z';
 // מפתח שמירה נפרד: יציאה כאן לא מנתקת אפליקציות אחרות באותה כתובת
 const sb=supabase.createClient('https://btbqngxgxsvbcocxxdhk.supabase.co',KEY,{auth:{storageKey:'weekly-menu-auth',flowType:'pkce'}});
@@ -189,14 +198,14 @@ async function save(d){
 }
 function commit(ds,fn,msg){if(!ready)return;
  undoS.push(ds.map(d=>[d,copy(get(d))]));if(undoS.length>30)undoS.shift();
- fn();ds.forEach(save);render();toast(msg,true)}
+ ds.forEach(d=>{if(typeof d==='number')materialize(d)});fn();ds.forEach(save);render();toast(msg,true)}
 function toast(m,u){const t=$('toast');t.firstChild.textContent=m;$('undo').hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)}
 $('undo').onclick=()=>{const u=undoS.pop();if(!u)return;u.forEach(([d,v])=>{set(d,v);save(d)});render();toast('השינוי בוטל',false)};
 
 function mark(d,m,x,on){const k=key(d,m,x),date=iso(dateOf(d)),c=code;on?marks.add(k):marks.delete(k);gen++;mp++;
  mq=mq.then(()=>rpc('wm_put_mark',{p_code:c,p_date:date,p_meal:m,p_item:x,p_on:on})).then(()=>{cache()},()=>{on?marks.delete(k):marks.add(k);render();toast('הסימון לא נשמר. כדאי לנסות שוב.',false)}).finally(()=>mp--)}
-const sorted=d=>[...days[d].meals].sort((a,b)=>a.time.localeCompare(b.time));
-const meal=id=>days[cur].meals.find(m=>m.id===id);
+const sorted=d=>[...mealsOf(d)].sort((a,b)=>a.time.localeCompare(b.time));
+const meal=id=>mealsOf(cur).find(m=>m.id===id);
 const groupOf=(x,k)=>Object.keys(BANK).find(g=>BANK[g].some(y=>clean(y)===x))||KIND[k][0];
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 function chips(){$('menus').hidden=!menus.length;
@@ -210,12 +219,12 @@ async function go(c){if(!await idle())return false;
  want=c;ls('wm-cur',c);code=null;ready=false;gen++;undoS=[];marks=new Set();remind=norm();rgood=null;missing.clear();$('toast').hidden=true;$('tabs').hidden=true;$('nav').hidden=true;$('view').innerHTML='';status('טוען את התפריט…');chips();pull();return true}
 function render(){
  if(!code)return;
- $('tabs').innerHTML=SHORT.map((n,i)=>`<button data-d="${i}" class="${i===now()?'now':''}" aria-label="יום ${NAMES[i]}${i===now()?', היום':''}" aria-pressed="${cur===i}">${n}<i></i></button>`).join('')+`<button data-d="7" aria-pressed="${cur===7}">הכול<i></i></button>`;
+ $('tabs').innerHTML=SHORT.map((n,i)=>`<button data-d="${i}" class="${wk===0&&i===now()?'now':''}" aria-label="יום ${NAMES[i]}${wk===0&&i===now()?', היום':''}" aria-pressed="${cur===i}">${n}<i></i></button>`).join('')+`<button data-d="7" aria-pressed="${cur===7}">הכול<i></i></button>`;
  const dis=ready?'':'disabled';
  $('nav').hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
  if(view==='act')return renderAct(dis);
- $('view').innerHTML=cur===7?`<div class="top"><h2>כל השבוע</h2></div>`+days.map((_,d)=>`<button class="day" data-d="${d}"><h3>יום ${NAMES[d]}</h3>${sorted(d).map(m=>`<p><b>${esc(m.time)}</b> ${m.items.map(esc).join(', ')||'עדיין ריק'}</p>`).join('')}</button>`).join('')
- :`<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dateOf(cur).getDate()}.${dateOf(cur).getMonth()+1}</span></h2><button class="btn" data-a="newmeal" ${dis}>הוספת ארוחה</button></div>`+
+ $('view').innerHTML=cur===7?`<div class="top"><h2>כל השבוע</h2></div>`+wkNav()+days.map((_,d)=>`<button class="day" data-d="${d}"><h3>יום ${NAMES[d]}</h3>${sorted(d).map(m=>`<p><b>${esc(m.time)}</b> ${m.items.map(esc).join(', ')||'עדיין ריק'}</p>`).join('')}</button>`).join('')
+ :`${wkNav()}<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dateOf(cur).getDate()}.${dateOf(cur).getMonth()+1}</span></h2><button class="btn" data-a="newmeal" ${dis}>הוספת ארוחה</button></div>`+
  (sorted(cur).map(m=>`<section class="meal"><button class="mh" data-a="meal" data-m="${esc(m.id)}" ${dis} aria-label="עריכת ${esc(m.name)}, ${esc(m.time)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${ART[m.kind]||ART.s}</svg><h3>${esc(m.name)}</h3><time>${esc(m.time)}</time></button>
  ${m.items.map((x,i)=>{const on=marks.has(key(cur,m.id,x));return `<div class="it ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="eat" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-pressed="${on}" aria-label="אכלתי: ${esc(x)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="t" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis}>${esc(x)}</button><button class="r" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="עריכת ${esc(x)}">${svg('M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3')}</button><button class="r" data-a="swap" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="החלפה מהירה של ${esc(x)}">${svg('M4 9h15l-4-4M20 15H5l4 4')}</button></div>`}).join('')}
  <button class="add" data-a="add" data-m="${esc(m.id)}" ${dis}>הוספת פריט</button></section>`).join('')||'<p>אין ארוחות ביום הזה. אפשר להוסיף ארוחה או לשחזר את התפריט המקורי.</p>')+
@@ -227,34 +236,35 @@ const skipped=d=>acts[d].skip.includes(iso(dateOf(d)));
 const plan=d=>acts[d].items.filter(x=>!x.once||x.once===iso(dateOf(d))).sort((a,b)=>a.time.localeCompare(b.time));
 const todays=d=>skipped(d)?[]:plan(d);
 function tidy(a){const o=new Date();o.setDate(o.getDate()-8);const m=iso(o);a.items=a.items.filter(x=>!x.once||x.once>=m);a.skip=a.skip.filter(x=>x>=m)}
-function renderAct(dis){const dt=d=>`${dateOf(d).getDate()}.${dateOf(d).getMonth()+1}`,wkb=`<button class="wk" data-a="week">${wk?'חזרה לשבוע הזה':'לשבוע הבא'}</button>`;
+function renderAct(dis){const dt=fmtD,wkb=wkNav();
  if(cur===7){$('view').innerHTML=`<div class="top"><h2>תוכנית האימונים</h2></div>${wkb}`+NAMES.map((n,d)=>{const l=todays(d);return `<button class="day" data-d="${d}"><h3>יום ${n} <span class="date">${dt(d)}</span></h3>${l.map(x=>`<p><b>${esc(x.time)}</b> ${esc(x.name)}, ${x.min} דקות${marks.has(key(d,'act',x.id))?' ✓':''}</p>`).join('')||'<p class="date">אין פעילות</p>'}</button>`}).join('');return}
  const l=todays(cur),off=!l.length;
- $('view').innerHTML=`<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dt(cur)}</span></h2>${wkb}</div>
+ $('view').innerHTML=`${wkb}<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dt(cur)}</span></h2></div>
  <div class="seg" role="group" aria-label="פעילות ביום הזה"><button data-a="aon" ${dis} aria-pressed="${!off}">יש פעילות</button><button data-a="aoff" ${dis} aria-pressed="${off}">אין פעילות</button></div>`+
  (off?`<p class="note">${skipped(cur)&&plan(cur).length?`הפעילות בוטלה רק ב-${dt(cur)}. התוכנית הקבועה חוזרת בשבוע שאחריו.`:'יום בלי פעילות. אפשר ללחוץ על "יש פעילות" ולבחור.'}</p>`
  :l.map(x=>{const on=marks.has(key(cur,'act',x.id));return `<section class="act ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="did" data-m="${esc(x.id)}" ${dis} aria-pressed="${on}" aria-label="בוצע: ${esc(x.name)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="bd" data-a="aedit" data-m="${esc(x.id)}" ${dis} aria-label="עריכת ${esc(x.name)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${SHOE}</svg><span style="flex:1"><h3>${esc(x.name)}</h3><small>${x.min} דקות${x.once?', רק השבוע':''}</small></span><time>${esc(x.time)}</time></button></section>`}).join('')+`<button class="add" data-a="anew" ${dis}>הוספת פעילות</button>`)}
 const newAct=()=>open({t:'act',id:'',name:'',time:'17:30',min:30,once:false,g:'בחוץ'});
-$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;wk=0;ls('wm-view',view);render();scrollTo(0,0)};
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;ls('wm-view',view);render();scrollTo(0,0)};
 if(ls('wm-view')==='act')view='act';
 $('tabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){cur=+b.dataset.d;render()}};
 $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.dataset.d){cur=+b.dataset.d;render();scrollTo(0,0);return}
  const{a,m,i}=b.dataset,M=m&&view==='food'&&meal(m),A='a'+cur;
- if(a==='week'){wk=wk?0:1;return render()}
+ if(a==='wkprev'){wk=Math.max(-8,wk-1);return render()}
+ if(a==='wknext'){wk=Math.min(12,wk+1);return render()}
  if(a==='did'){mark(cur,'act',m,!marks.has(key(cur,'act',m)));return render()}
  if(a==='anew')return newAct();
  if(a==='aedit'){const x=acts[cur].items.find(x=>x.id===m);return open({t:'act',id:m,name:x.name,time:x.time,min:x.min,once:!!x.once,g:Object.keys(ABANK).find(g=>ABANK[g].includes(x.name))||'בחוץ'})}
  if(a==='aoff'){if(todays(cur).length)commit([A],()=>{tidy(acts[cur]);acts[cur].skip.push(iso(dateOf(cur)))},'אין פעילות ב-'+dateOf(cur).getDate()+'.'+(dateOf(cur).getMonth()+1));return}
  if(a==='aon'){if(todays(cur).length)return;if(skipped(cur)&&plan(cur).length)commit([A],()=>{const t=iso(dateOf(cur));acts[cur].skip=acts[cur].skip.filter(x=>x!==t)},'הפעילות חזרה');else newAct();return}
- if(a==='swap'){const x=M.items[i],o=BANK[groupOf(x,M.kind)].map(clean).filter(y=>!M.items.includes(y));if(o.length){const n=o[Math.floor(Math.random()*o.length)];commit([cur],()=>{const old=M.items[i];if(!future(cur)&&marks.has(key(cur,m,old))){mark(cur,m,old,false);mark(cur,m,n,true)}M.items[i]=n},'הוחלף: '+n)}}
+ if(a==='swap'){const x=M.items[i],o=BANK[groupOf(x,M.kind)].map(clean).filter(y=>!M.items.includes(y));if(o.length){const n=o[Math.floor(Math.random()*o.length)];commit([cur],()=>{const M2=meal(m),old=M2.items[i];if(!future(cur)&&marks.has(key(cur,m,old))){mark(cur,m,old,false);mark(cur,m,n,true)}M2.items[i]=n},'הוחלף: '+n)}}
  if(a==='eat'){const x=M.items[i];mark(cur,m,x,!marks.has(key(cur,m,x)));render()}
  if(a==='item')open({t:'pick',m,i:+i,g:groupOf(M.items[i],M.kind),v:M.items[i],easy:false});
  if(a==='add')open({t:'pick',m,i:-1,g:KIND[M.kind].find(g=>!M.items.some(x=>BANK[g].map(clean).includes(x)))||KIND[M.kind][0],v:'',easy:false});
  if(a==='meal')open({t:'meal',m,name:M.name,time:M.time,all:false});
  if(a==='newmeal')open({t:'meal',m:'',name:'נשנוש',time:'21:30',all:false});
  if(a==='copyday')open({t:'copy',to:[]});
- if(a==='reset'){const d=cur;commit([d],()=>days[d]=tmpl(d),'היום שוחזר')}
+ if(a==='reset'){const d=cur;commit([d],()=>setMeals(d,tmpl(d).meals),'היום שוחזר')}
  if(a==='text'){const t='יום '+NAMES[cur]+'\n'+sorted(cur).map(m=>`${m.time} ${m.name}: ${m.items.join(', ')}`).join('\n');
   Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>toast('הטקסט הועתק',false),()=>toast('ההעתקה לא הצליחה',false))}
 };
@@ -343,7 +353,7 @@ function opts(){const M=meal(S.m),t=S.v.trim(),q=t===M.items[S.i]?'':t,src=q?Obj
  const l=[...new Set(src.filter(x=>(!S.easy||x.endsWith('*'))&&clean(x).includes(q)).map(clean))].filter(x=>!M.items.includes(x));
  $('opts').innerHTML=l.map(x=>`<button data-o="${esc(x)}">${esc(x)}</button>`).join('')||'<p>אין הצעות מתאימות. אפשר לכתוב כל דבר בשדה למעלה.</p>';
  $('free').hidden=!q;$('free').textContent=S.i<0?'הוספת '+q:'שמירת השינוי'}
-function put(x){const{m,i}=S,M=meal(m);close();if(M&&M.items.includes(x)&&M.items[i]!==x)return toast('הפריט כבר נמצא בארוחה',false);if(M&&M.items[i]!==x)commit([cur],()=>{const o=M.items[i];if(i>=0&&!future(cur)&&marks.has(key(cur,m,o))){mark(cur,m,o,false);mark(cur,m,x,true)}if(i<0)M.items.push(x);else M.items[i]=x},i<0?'נוסף: '+x:'הוחלף: '+x)}
+function put(x){const{m,i}=S,M=meal(m);close();if(M&&M.items.includes(x)&&M.items[i]!==x)return toast('הפריט כבר נמצא בארוחה',false);if(M&&M.items[i]!==x)commit([cur],()=>{const M2=meal(m),o=M2.items[i];if(i>=0&&!future(cur)&&marks.has(key(cur,m,o))){mark(cur,m,o,false);mark(cur,m,x,true)}if(i<0)M2.items.push(x);else M2.items[i]=x},i<0?'נוסף: '+x:'הוחלף: '+x)}
 $('sh').addEventListener('input',e=>{const t=e.target;if(t.dataset.mn)S.me.rows[t.dataset.mn].name=t.value;if(t.dataset.mt)S.me.rows[t.dataset.mt].time=t.value;if(t.id==='an'){S.name=t.value;$('sh').querySelectorAll('[data-an]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an===S.name))}if(t.id==='at')S.time=t.value;if(t.id==='ao')S.once=t.checked;if(t.id==='q'){S.v=t.value;opts()}if(t.id==='easy'){S.easy=t.checked;opts()}if(t.id==='nn')S.name=t.value;if(t.id==='nf')S.from=t.checked;if(t.id==='mn')S.name=t.value;if(t.id==='mt')S.time=t.value;if(t.id==='ma')S.all=t.checked});
 $('sh').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nn'){e.preventDefault();$('sh').querySelector('.main').click()}if(e.key==='Enter'&&e.target.id==='q'&&S.v.trim()){e.preventDefault();put(S.v.trim())}});
 $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset.x;
@@ -360,7 +370,7 @@ $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
  if(D.rm){S.me.rows.splice(+D.rm,1);return redo()}
  if(D.st){const l=S.me.rows;if(D.st<0)l.pop();else{const e=l.at(-1),h=Math.min(23,+(e?.time||'08:00').slice(0,2)+2);l.push({id:'n'+Date.now(),kind:'s',name:'נשנוש',time:String(h).padStart(2,'0')+':00'})}return redo()}
  if(x==='savemeals'){const{days:l,rows}=S.me,i=rows.findIndex(x=>!x.name.trim()||!x.time);if(i>=0)return $((rows[i].name.trim()?'mrt':'mrn')+i).focus();close();
-  commit(l,()=>l.forEach(d=>{const old=days[d].meals;days[d]={...days[d],meals:rows.map(x=>({...x,name:x.name.trim(),items:copy(old.find(o=>o.id===x.id)?.items||tmpl(d).meals.find(o=>o.id===x.id)?.items||[])}))}}),'הארוחות עודכנו');return}
+  commit(l,()=>l.forEach(d=>{const old=mealsOf(d);setMeals(d,rows.map(x=>({...x,name:x.name.trim(),items:copy(old.find(o=>o.id===x.id)?.items||tmpl(d).meals.find(o=>o.id===x.id)?.items||[])})))}),'הארוחות עודכנו');return}
  if(b.dataset.ag){S.g=b.dataset.ag;return sheet()}
  if(b.dataset.an){S.name=b.dataset.an;return sheet()}
  if(b.dataset.lk){look[b.dataset.lk]=b.dataset.lv;ls('wm-look',JSON.stringify(look));paint();return redo()}
@@ -381,12 +391,12 @@ $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
   }catch(e){b.disabled=false;toast('הפעולה לא הצליחה. כדאי לנסות שוב.',false)}})();return}
  if(x==='out'){close();(push.on?Promise.race([pushOff().catch(()=>{}),new Promise(f=>setTimeout(f,4000))]):Promise.resolve()).then(()=>sb.auth.signOut({scope:'local'}).finally(()=>{del('weekly-menu-auth');leave()}))}
  if(x==='close')close();if(x==='free')put(S.v.trim());
- if(x==='del'){const M=meal(S.m),i=S.i;close();commit([cur],()=>M.items.splice(i,1),'הפריט נמחק')}
- if(x==='delmeal'){const id=S.m;close();commit([cur],()=>days[cur].meals=days[cur].meals.filter(m=>m.id!==id),'הארוחה נמחקה')}
+ if(x==='del'){const M=meal(S.m),i=S.i;close();commit([cur],()=>meal(S.m).items.splice(i,1),'הפריט נמחק')}
+ if(x==='delmeal'){const id=S.m;close();commit([cur],()=>setMeals(cur,mealsOf(cur).filter(m=>m.id!==id)),'הארוחה נמחקה')}
  if(x==='savemeal'){const s=S,name=s.name.trim()||'ארוחה';if(!s.time)return $('mt').focus();close();
   const ds=s.all?[0,1,2,3,4,5,6]:[cur],id=s.m||'n'+Date.now();
-  commit(ds,()=>ds.forEach(d=>{const M=days[d].meals.find(m=>m.id===id);if(M){M.time=s.time;if(d===cur)M.name=name}else if(!s.m)days[d].meals.push({id,kind:'s',name,time:s.time,items:[]})}),s.m?'הארוחה עודכנה':'נוספה ארוחה')}
- if(x==='docopy'){const to=S.to,d=S.d;if(!to.length)return;close();commit(to,()=>to.forEach(t=>days[t]=copy(days[d])),'היום הועתק')}
+  commit(ds,()=>ds.forEach(d=>{const M=mealsOf(d).find(m=>m.id===id);if(M){M.time=s.time;if(d===cur)M.name=name}else if(!s.m)mealsOf(d).push({id,kind:'s',name,time:s.time,items:[]})}),s.m?'הארוחה עודכנה':'נוספה ארוחה')}
+ if(x==='docopy'){const to=S.to,d=S.d;if(!to.length)return;close();commit(to,()=>to.forEach(t=>setMeals(t,copy(mealsOf(d)))),'היום הועתק')}
 };
 const cache=()=>user&&ls('wm-days2',JSON.stringify({u:user.id,code,menus,days,acts,remind,marks:[...marks]}));
 async function pull(){
