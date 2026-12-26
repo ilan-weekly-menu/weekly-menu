@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>התפריט השבועי</title>
-<meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. נכנסים עם חשבון Google, מסמנים מה נאכל, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
+<meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
 <meta name="theme-color" content="#cf2f1e">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-title" content="התפריט">
@@ -32,6 +32,7 @@ header{background:var(--red);color:#fff;padding-block:22px 0}
 header h1{font-size:34px}.hd{display:flex;align-items:center;justify-content:space-between;gap:10px}#acc{background:#fff;color:#a51f12;font-weight:700}
 #status{margin:4px 0 14px;font-size:15px;min-height:22px}
 #status button{color:#fff;text-decoration:underline;padding:0 6px}
+#menus{display:flex;gap:8px;overflow-x:auto;padding:3px 3px 14px;margin-inline:-3px}#menus button{flex:none;border:2px solid #ffffffa0;color:#fff;font-weight:700;padding:4px 14px;border-radius:22px}#menus [aria-pressed=true]{background:var(--lemon);border-color:var(--lemon);color:#2b1218}
 #tabs{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:3px}
 #tabs button{padding:8px 0 10px;border-radius:14px 14px 0 0;color:#fff;font:600 17px/1.2 Fredoka,Assistant,sans-serif}
 #tabs button[aria-pressed=true]{background:var(--bg);color:var(--ink)}
@@ -39,8 +40,9 @@ header h1{font-size:34px}.hd{display:flex;align-items:center;justify-content:spa
 #tabs .now i{background:var(--lemon)}#tabs .now[aria-pressed=true] i{background:var(--red)}
 </style>
 <header><div class="w">
-<div class="hd"><h1>התפריט השבועי</h1><button id="acc" hidden>חשבון</button></div>
+<div class="hd"><h1>התפריט השבועי</h1><button id="acc" hidden>ניהול</button></div>
 <p id="status" role="status">טוען את התפריט השמור…</p>
+<div id="menus" role="group" aria-label="התפריטים שלי" hidden></div>
 <nav id="tabs" aria-label="ימי השבוע"></nav>
 </div></header>
 <style>
@@ -76,6 +78,7 @@ dialog::backdrop{background:#2b1218aa}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:2px solid var(--line);padding:4px 12px}
 .chips [aria-pressed=true]{background:var(--lemon);border-color:var(--lemon);color:#2b1218;font-weight:700}
 .opts{display:grid}.opts button{text-align:start;border-bottom:1px solid var(--line);border-radius:0;padding-inline:4px}
+.mn{border-bottom:1px solid var(--line);padding-bottom:14px;display:grid;gap:8px}.mn h3{font-size:20px}.mn p{margin:0;color:var(--soft)}.mn div{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 <dialog id="dlg" aria-labelledby="dt"><div class="sh" id="sh"></div></dialog>
 <script src="vendor/supabase.js"></script>
@@ -119,15 +122,16 @@ const rpc=async(f,b)=>{const{data,error}=await sb.rpc(f,b).abortSignal(AbortSign
 const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
 const codeOf=s=>(String(s).match(/[0-9a-f]{20}/)||[])[0];
 const del=k=>{try{localStorage.removeItem(k)}catch(e){}};
-let code=null,user=null,gen=0,pulling=0,marks=new Set(),mq=Promise.resolve(),mp=0;
+let code=null,want=ls('wm-cur'),menus=[],user=null,gen=0,pulling=0,marks=new Set(),mq=Promise.resolve(),mp=0;
 let days=NAMES.map((_,i)=>tmpl(i)),cur=today,ready=false,undoS=[],tt=0,S=null;
 const busy={},dirty={},bad={};
 const status=(t,retry)=>{$('status').textContent=t;if(retry){const b=document.createElement('button');b.textContent='ניסיון נוסף';b.onclick=()=>Object.keys(bad).forEach(d=>save(+d));$('status').append(b)}};
 
 async function save(d){
+ const c=code;
  dirty[d]=1;gen++;if(busy[d])return;busy[d]=1;
  while(dirty[d]){dirty[d]=0;
-  try{await rpc('wm_set_day',{p_day:+d,p_data:days[d]});delete bad[d];cache()}
+  try{await rpc('wm_put_day',{p_code:c,p_day:+d,p_data:days[d]});delete bad[d];cache()}
   catch(e){bad[d]=1}}
  busy[d]=0;
  if(Object.keys(bad).length)status('השינוי האחרון לא נשמר.',true);else status('כל השינויים נשמרו');
@@ -138,12 +142,21 @@ function commit(ds,fn,msg){if(!ready)return;
 function toast(m,u){const t=$('toast');t.firstChild.textContent=m;$('undo').hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)}
 $('undo').onclick=()=>{const u=undoS.pop();if(!u)return;u.forEach(([d,v])=>{days[d]=v;save(d)});render();toast('השינוי בוטל',false)};
 
-function mark(d,m,x,on){const k=key(d,m,x),date=iso(dateOf(d));on?marks.add(k):marks.delete(k);gen++;mp++;
- mq=mq.then(()=>rpc('wm_mark',{p_date:date,p_meal:m,p_item:x,p_on:on})).then(()=>{cache()},()=>{on?marks.delete(k):marks.add(k);render();toast('הסימון לא נשמר. כדאי לנסות שוב.',false)}).finally(()=>mp--)}
+function mark(d,m,x,on){const k=key(d,m,x),date=iso(dateOf(d)),c=code;on?marks.add(k):marks.delete(k);gen++;mp++;
+ mq=mq.then(()=>rpc('wm_put_mark',{p_code:c,p_date:date,p_meal:m,p_item:x,p_on:on})).then(()=>{cache()},()=>{on?marks.delete(k):marks.add(k);render();toast('הסימון לא נשמר. כדאי לנסות שוב.',false)}).finally(()=>mp--)}
 const sorted=d=>[...days[d].meals].sort((a,b)=>a.time.localeCompare(b.time));
 const meal=id=>days[cur].meals.find(m=>m.id===id);
 const groupOf=(x,k)=>Object.keys(BANK).find(g=>BANK[g].some(y=>clean(y)===x))||KIND[k][0];
 const svg=d=>`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+function chips(){$('menus').hidden=!menus.length;
+ const h=menus.map(m=>`<button data-c="${esc(m.code)}" aria-pressed="${m.code===want}">${esc(m.name)}</button>`).join('')+'<button data-c="">תפריט חדש</button>';
+ if($('menus').innerHTML!==h){$('menus').innerHTML=h;$('menus').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}}
+$('menus').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!b.dataset.c)open({t:'new',name:'',from:false});else if(b.dataset.c!==want)go(b.dataset.c)};
+const pending=()=>mp>0||Object.values(busy).some(Boolean);
+async function idle(){for(let i=0;i<130&&pending();i++)await new Promise(f=>setTimeout(f,100));
+ if(pending()||Object.keys(bad).length){toast('יש שינוי שעוד לא נשמר. כדאי לנסות שוב כשיש חיבור.',false);return false}return true}
+async function go(c){if(!await idle())return false;
+ want=c;ls('wm-cur',c);code=null;ready=false;gen++;undoS=[];marks=new Set();$('toast').hidden=true;$('tabs').hidden=true;$('view').innerHTML='';status('טוען את התפריט…');chips();pull();return true}
 function render(){
  if(!code)return;
  $('tabs').innerHTML=SHORT.map((n,i)=>`<button data-d="${i}" class="${i===now()?'now':''}" aria-label="יום ${NAMES[i]}${i===now()?', היום':''}" aria-pressed="${cur===i}">${n}<i></i></button>`).join('')+`<button data-d="7" aria-pressed="${cur===7}">הכול<i></i></button>`;
@@ -174,6 +187,7 @@ function open(s){S=s;S.d=cur;sheet();if(!$('dlg').open)$('dlg').showModal()}
 const close=()=>$('dlg').close();
 $('dlg').addEventListener('close',()=>{S=null});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))close()});
+const nameOf=c=>menus.find(m=>m.code===c)?.name||'';
 const head=t=>`<div class="top"><h2 id="dt">${esc(t)}</h2><button class="btn" data-x="close">סגירה</button></div>`;
 function sheet(){
  if(S.t==='pick'){const M=meal(S.m);if(!M)return close();
@@ -182,7 +196,10 @@ function sheet(){
   <label class="ck"><input type="checkbox" id="easy" ${S.easy?'checked':''}>רק דברים קלים לאכול, כשאין חשק</label><div class="opts" id="opts"></div>${S.i<0?'':'<button class="btn" data-x="del">מחיקת הפריט</button>'}`;opts()}
  if(S.t==='meal')$('sh').innerHTML=head(S.m?'עריכת ארוחה':'ארוחה חדשה')+`<label for="mn">שם<input id="mn" value="${esc(S.name)}" maxlength="40"></label><label for="mt">שעה<input id="mt" type="time" value="${esc(S.time)}"></label>
   <label class="ck"><input type="checkbox" id="ma" ${S.all?'checked':''}>${S.m?'לשנות את השעה בכל הימים':'להוסיף לכל הימים'}</label><button class="main" data-x="savemeal">שמירה</button>${S.m?'<button class="btn" data-x="delmeal">מחיקת הארוחה</button>':''}`;
- if(S.t==='acc')$('sh').innerHTML=head('חשבון')+`<p style="margin:0">מחוברים בתור <bdi>${esc(user?.email||'')}</bdi></p><button class="main" data-x="share" ${code?'':'hidden'}>העתקת קישור הזמנה</button><p style="margin:0">מי שמקבל את הקישור ומתחבר עם Google מצטרף לתפריט ויכול לערוך ולסמן.</p><button class="btn" data-x="out">יציאה מהחשבון</button>`;
+ if(S.t==='acc')$('sh').innerHTML=head('התפריטים שלי')+menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><p>${m.people>1?m.people+' אנשים מחוברים':'רק החשבון הזה מחובר'}</p><div><button class="btn" data-x="share" data-c="${esc(m.code)}">קישור הזמנה</button><button class="btn" data-x="ren" data-c="${esc(m.code)}">שינוי שם</button><button class="btn" data-x="leave" data-c="${esc(m.code)}">הסרה</button></div></div>`).join('')+`<button class="main" data-x="new">תפריט חדש</button><p style="margin:0">לכל תפריט יש קישור הזמנה משלו. מי שמצטרף רואה רק את התפריט הזה, ויכול לערוך ולסמן בו.</p><p style="margin:0">מחוברים בתור <bdi>${esc(user?.email||'')}</bdi></p><button class="btn" data-x="out">יציאה מהחשבון</button>`;
+ if(S.t==='new')$('sh').innerHTML=head('תפריט חדש')+`<label for="nn">שם התפריט<input id="nn" maxlength="30" autocomplete="off" placeholder="למשל: אבא ונועה" value="${esc(S.name)}"></label>${code?`<label class="ck"><input type="checkbox" id="nf" ${S.from?'checked':''}>להתחיל מעותק של "${esc(nameOf(code))}"</label>`:''}<button class="main" data-x="create">יצירה</button>`;
+ if(S.t==='ren')$('sh').innerHTML=head('שינוי שם')+`<label for="nn">שם התפריט<input id="nn" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><p style="margin:0">השם החדש יופיע אצל כל מי שמחובר לתפריט.</p><button class="main" data-x="rename">שמירה</button>`;
+ if(S.t==='leave')$('sh').innerHTML=head('הסרת "'+nameOf(S.c)+'"')+`<p style="margin:0">${menus.find(m=>m.code===S.c)?.people>1?'התפריט יוסר מהחשבון הזה בלבד ויישאר אצל האחרים. אפשר לחזור אליו עם קישור הזמנה.':'אין אנשים אחרים בתפריט, ולכן הוא יימחק לגמרי ואי אפשר יהיה לשחזר אותו.'}</p><button class="main" data-x="doleave">הסרה</button><button class="btn" data-x="close">ביטול</button>`;
  if(S.t==='copy')$('sh').innerHTML=head('העתקת יום '+NAMES[S.d])+`<p style="margin:0">הימים שייבחרו יוחלפו בתפריט של יום ${NAMES[S.d]}.</p><div class="chips">${NAMES.map((n,i)=>i===S.d?'':`<button data-to="${i}" aria-pressed="${S.to.includes(i)}">${n}</button>`).join('')}</div><button class="main" data-x="docopy">העתקה</button>`;
 }
 function opts(){const M=meal(S.m),t=S.v.trim(),q=t===M.items[S.i]?'':t,src=q?Object.values(BANK).flat():BANK[S.g];
@@ -190,14 +207,25 @@ function opts(){const M=meal(S.m),t=S.v.trim(),q=t===M.items[S.i]?'':t,src=q?Obj
  $('opts').innerHTML=l.map(x=>`<button data-o="${esc(x)}">${esc(x)}</button>`).join('')||'<p>אין הצעות מתאימות. אפשר לכתוב כל דבר בשדה למעלה.</p>';
  $('free').hidden=!q;$('free').textContent=S.i<0?'הוספת '+q:'שמירת השינוי'}
 function put(x){const{m,i}=S,M=meal(m);close();if(M&&M.items.includes(x)&&M.items[i]!==x)return toast('הפריט כבר נמצא בארוחה',false);if(M&&M.items[i]!==x)commit([cur],()=>{const o=M.items[i];if(i>=0&&cur<=now()&&marks.has(key(cur,m,o))){mark(cur,m,o,false);mark(cur,m,x,true)}if(i<0)M.items.push(x);else M.items[i]=x},i<0?'נוסף: '+x:'הוחלף: '+x)}
-$('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.v=t.value;opts()}if(t.id==='easy'){S.easy=t.checked;opts()}if(t.id==='mn')S.name=t.value;if(t.id==='mt')S.time=t.value;if(t.id==='ma')S.all=t.checked});
-$('sh').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='q'&&S.v.trim()){e.preventDefault();put(S.v.trim())}});
+$('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.v=t.value;opts()}if(t.id==='easy'){S.easy=t.checked;opts()}if(t.id==='nn')S.name=t.value;if(t.id==='nf')S.from=t.checked;if(t.id==='mn')S.name=t.value;if(t.id==='mt')S.time=t.value;if(t.id==='ma')S.all=t.checked});
+$('sh').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nn'){e.preventDefault();$('sh').querySelector('.main').click()}if(e.key==='Enter'&&e.target.id==='q'&&S.v.trim()){e.preventDefault();put(S.v.trim())}});
 $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset.x;
  if(b.dataset.o)return put(b.dataset.o);
  if(b.dataset.g){S.g=b.dataset.g;S.v=S.i<0?'':meal(S.m).items[S.i];return sheet()}
  if(b.dataset.to){const n=+b.dataset.to;S.to=S.to.includes(n)?S.to.filter(y=>y!==n):[...S.to,n];return sheet()}
- if(x==='share'){const u=location.origin+location.pathname+'#'+code;close();navigator.clipboard.writeText(u).then(()=>toast('קישור ההזמנה הועתק',false),()=>toast('ההעתקה לא הצליחה',false))}
- if(x==='out'){close();sb.auth.signOut({scope:'local'}).finally(()=>{user=null;code=null;ready=false;marks=new Set();undoS=[];del('weekly-menu-auth');del('wm-days2');del('wm-invite');login()})}
+ const c=b.dataset.c;
+ if(x==='share'){const u=location.origin+location.pathname+'#'+c,n=nameOf(c);close();navigator.clipboard.writeText(u).then(()=>toast('הועתק קישור ההזמנה של '+n,false),()=>toast('ההעתקה לא הצליחה',false))}
+ if(x==='new')return open({t:'new',name:'',from:false});
+ if(x==='ren')return open({t:'ren',c,name:nameOf(c)});
+ if(x==='leave')return open({t:'leave',c});
+ if(x==='create'||x==='rename'||x==='doleave'){const s=S,n=(s.name||'').trim();if(x!=='doleave'&&!n)return $('nn').focus();
+  b.disabled=true;(async()=>{try{
+   if(x==='rename'){await rpc('wm_rename',{p_code:s.c,p_name:n});const m=menus.find(m=>m.code===s.c);if(m)m.name=n;gen++;close();chips();cache();toast('השם נשמר',false)}
+   else{if(!await idle()){b.disabled=false;return}
+    if(x==='create'){const c=await rpc('wm_create',{p_name:n,p_from:s.from?code:null});menus.push({code:c,name:n,people:1});close();await go(c);toast('התפריט נוצר. קישור הזמנה נמצא ב"ניהול".',false)}
+    else{await rpc('wm_leave',{p_code:s.c});menus=menus.filter(m=>m.code!==s.c);close();if(want===s.c)await go(menus[0]?.code||'');else{gen++;chips()}toast('התפריט הוסר',false)}}
+  }catch(e){b.disabled=false;toast('הפעולה לא הצליחה. כדאי לנסות שוב.',false)}})();return}
+ if(x==='out'){close();sb.auth.signOut({scope:'local'}).finally(()=>{del('weekly-menu-auth');leave()})}
  if(x==='close')close();if(x==='free')put(S.v.trim());
  if(x==='del'){const M=meal(S.m),i=S.i;close();commit([cur],()=>M.items.splice(i,1),'הפריט נמחק')}
  if(x==='delmeal'){const id=S.m;close();commit([cur],()=>days[cur].meals=days[cur].meals.filter(m=>m.id!==id),'הארוחה נמחקה')}
@@ -206,38 +234,46 @@ $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
   commit(ds,()=>ds.forEach(d=>{const M=days[d].meals.find(m=>m.id===id);if(M){M.time=s.time;if(d===cur)M.name=name}else if(!s.m)days[d].meals.push({id,kind:'s',name,time:s.time,items:[]})}),s.m?'הארוחה עודכנה':'נוספה ארוחה')}
  if(x==='docopy'){const to=S.to,d=S.d;if(!to.length)return;close();commit(to,()=>to.forEach(t=>days[t]=copy(days[d])),'היום הועתק')}
 };
-const cache=()=>user&&ls('wm-days2',JSON.stringify({u:user.id,code,days,marks:[...marks]}));
+const cache=()=>user&&ls('wm-days2',JSON.stringify({u:user.id,code,menus,days,marks:[...marks]}));
 async function pull(){
- if(!user||pulling||S||mp)return;pulling=1;const g=gen,u=user.id;
+ if(!user||pulling||S||mp)return;pulling=1;const u=user.id;let w=want;
  try{
   const inv=ls('wm-invite');
-  if(inv){const ok=await rpc('wm_join',{p_code:inv});del('wm-invite');del('wm-code');if(!ok&&!code)return ask('ההזמנה לא נמצאה. כדאי לבדוק שהקישור הועתק במלואו.')}
-  const v=await rpc('wm_my');if(user?.id!==u)return;
-  if(!v){code=null;ready=false;return ask('החשבון עוד לא מחובר לתפריט. מדביקים כאן את קישור ההזמנה, פעם אחת.')}
-  if(g===gen&&!S&&!mp){let ch=!ready||code!==v.code;code=v.code;for(let i=0;i<7;i++)if(!busy[i]&&!bad[i]){const n=v.days[i]?.meals?v.days[i]:tmpl(i);if(JSON.stringify(n)!==JSON.stringify(days[i])){days[i]=n;ch=true}}
-   if(v.marks.length!==marks.size||v.marks.some(k=>!marks.has(k))){marks=new Set(v.marks);ch=true}
-   ready=true;$('tabs').hidden=false;cache();if(ch)render()}
+  if(inv&&!pending()){const ok=await rpc('wm_join',{p_code:inv});del('wm-invite');del('wm-code');
+   if(ok){if(want!==inv){want=w=inv;ls('wm-cur',inv);code=null;ready=false;undoS=[]}}
+   else{toast('ההזמנה לא נמצאה. כדאי לבדוק שהקישור הועתק במלואו.',false)}}
+  const g=gen,v=await rpc('wm_sync',{p_code:w||null});if(user?.id!==u||want!==w||g!==gen||S||mp)return;
+  menus=v.menus;
+  if(!v.code){code=null;ready=false;want=w=null;chips();if(!$('cd'))ask();return}
+  if(ready&&code!==v.code&&pending())return;
+  let ch=!ready||code!==v.code;if(code!==v.code)for(const i in bad)delete bad[i];
+  code=want=w=v.code;ls('wm-cur',code);chips();
+  for(let i=0;i<7;i++)if(!busy[i]&&!bad[i]){const n=v.days[i]?.meals?v.days[i]:tmpl(i);if(JSON.stringify(n)!==JSON.stringify(days[i])){days[i]=n;ch=true}}
+  if(v.marks.length!==marks.size||v.marks.some(k=>!marks.has(k))){marks=new Set(v.marks);ch=true}
+  ready=true;$('tabs').hidden=false;cache();if(ch)render();
   if(!Object.keys(bad).length)status('כל השינויים נשמרו')
  }catch(e){status(ready?'אין חיבור כרגע. מנסים שוב.':'אין חיבור. העריכה תיפתח כשיחזור החיבור.')}
- finally{pulling=0}
+ finally{pulling=0;if(user&&want!==w)pull()}
 }
 const panel=(t,m,h)=>{$('tabs').hidden=true;$('view').innerHTML=`<div class="sh" style="padding-inline:0"><h2>${t}</h2><p style="margin:0">${esc(m)}</p>${h}</div>`};
 function login(m){status('');$('acc').hidden=true;
  panel('כניסה לתפריט',m||(ls('wm-invite')?'קיבלתם הזמנה לתפריט משותף. מתחברים עם Google כדי להצטרף.':'מתחברים עם Google, והתפריט יופיע בכל מכשיר.'),'<button class="main" id="goo">התחברות עם Google</button>');
  $('goo').onclick=async()=>{$('goo').disabled=true;const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).catch(error=>({error}));if(error)login('ההתחברות לא הצליחה. כדאי לנסות שוב.')}}
 function ask(m){status('');
- panel('הצטרפות לתפריט',m,'<label for="cd">קישור הזמנה<input id="cd" dir="ltr" autocomplete="off"></label><button class="main" id="cgo">הצטרפות</button>');
+ panel('עוד אין תפריט בחשבון',m||'אפשר להצטרף עם קישור הזמנה, או ליצור תפריט חדש.','<label for="cd">קישור הזמנה<input id="cd" dir="ltr" autocomplete="off"></label><button class="main" id="cgo">הצטרפות</button><button class="btn" id="cnew">יצירת תפריט חדש</button>');
+ $('cnew').onclick=()=>open({t:'new',name:'',from:false});
  $('cgo').onclick=()=>{const c=codeOf($('cd').value);if(!c)return ask('זה לא נראה כמו קישור הזמנה.');ls('wm-invite',c);status('טוען…');pull()}}
+function leave(){user=null;code=want=null;menus=[];ready=false;marks=new Set();undoS=[];for(const i in bad)delete bad[i];del('wm-days2');del('wm-invite');del('wm-cur');chips();login()}
 $('acc').onclick=()=>open({t:'acc'});
 function invite(){const c=codeOf(location.hash);if(c){ls('wm-invite',c);history.replaceState(null,'',location.pathname+location.search)}return c}
 function enter(u){if(user?.id===u.id)return;user=u;$('acc').hidden=false;
- try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7){days=c.days;code=c.code;marks=new Set(c.marks);$('tabs').hidden=false;render()}}catch(e){}
+ try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7&&c.menus){days=c.days;menus=c.menus;code=want=c.code;chips();marks=new Set(c.marks);$('tabs').hidden=false;render()}}catch(e){}
  if(!code)$('view').innerHTML='';status('טוען את התפריט…');pull()}
 if(!invite()&&!ls('wm-invite')&&ls('wm-code'))ls('wm-invite',ls('wm-code'));
 const failed=/[?&]error/.test(location.search);
 $('tabs').hidden=true;
 sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user);else login(failed?'ההתחברות לא הושלמה. כדאי לנסות שוב.':'')},()=>login('ההתחברות לא הצליחה. כדאי לנסות שוב.'));
-sb.auth.onAuthStateChange((e,x)=>setTimeout(()=>{if(e==='SIGNED_IN'&&x)enter(x.user);if(e==='SIGNED_OUT'&&user){user=null;code=null;ready=false;login()}},0));
+sb.auth.onAuthStateChange((e,x)=>setTimeout(()=>{if(e==='SIGNED_IN'&&x)enter(x.user);if(e==='SIGNED_OUT'&&user)leave()},0));
 addEventListener('hashchange',()=>{if(invite()){if(user)pull();else login()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
 addEventListener('online',()=>{Object.keys(bad).forEach(d=>save(+d));pull()});
