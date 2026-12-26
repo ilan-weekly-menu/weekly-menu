@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rOAXeqm95mKt6wOe/jEyOXm0mDUnzmfI8m38pOvhado=' 'sha256-Qb1RYn8tbDK+PXlchYf+RB8LSWKZG+2096+39/OM0SM='; style-src 'sha256-X0V2OAv+UUoEfXgHu2RAACDPZcp2VUrKq6Bnt0zEypw=' 'sha256-JoVdQVhJJ9fjGMxX+7rF2lSpgw8QKNxDoBhcjnJ/If8=' 'sha256-hX+NAAXzSPBIHBW+6HS/SWsQT4dUF/7Q4Eaobcp33V4=' 'sha256-34bYTmoGhD8lehgjYfz0DSiVif7OgNYtkHZqdu+np9Q='; style-src-attr 'unsafe-inline'; img-src 'self'; font-src data:; connect-src https://btbqngxgxsvbcocxxdhk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rOAXeqm95mKt6wOe/jEyOXm0mDUnzmfI8m38pOvhado=' 'sha256-cRi6X9sSyYJqMH8tPsxnURe1iRMMbKZETXyDCgnWi90='; style-src 'sha256-X0V2OAv+UUoEfXgHu2RAACDPZcp2VUrKq6Bnt0zEypw=' 'sha256-JoVdQVhJJ9fjGMxX+7rF2lSpgw8QKNxDoBhcjnJ/If8=' 'sha256-hX+NAAXzSPBIHBW+6HS/SWsQT4dUF/7Q4Eaobcp33V4=' 'sha256-34bYTmoGhD8lehgjYfz0DSiVif7OgNYtkHZqdu+np9Q='; style-src-attr 'unsafe-inline'; img-src 'self'; font-src data:; connect-src https://btbqngxgxsvbcocxxdhk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>התפריט השבועי</title>
 <meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. לשונית נפרדת לפעילות גופנית עם תוכנית אימונים. תזכורות לארוחות ולפעילות, והגדרת מספר הארוחות והשעות לכל יום. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
@@ -124,7 +124,7 @@ summary .ic{transition:transform .15s}details[open] summary .ic{transform:rotate
 <script src="vendor/supabase.js"></script>
 <script>
 {
-const VER='v1.4';
+const VER='v1.5';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=x=>JSON.parse(JSON.stringify(x));
 const NAMES=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],SHORT=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 // * = קל לאכול גם כשאין תיאבון
@@ -202,8 +202,14 @@ function commit(ds,fn,msg){if(!ready)return;
 function toast(m,u){const t=$('toast');t.firstChild.textContent=m;$('undo').hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)}
 $('undo').onclick=()=>{const u=undoS.pop();if(!u)return;u.forEach(([d,v])=>{set(d,v);save(d)});render();toast('השינוי בוטל',false)};
 
+const mqLoad=()=>{try{return JSON.parse(ls('wm-mq')||'[]')}catch(e){return[]}};
+const mqSave=q=>ls('wm-mq',JSON.stringify(q));
+function mqAdd(e){const q=mqLoad().filter(y=>!(y.c===e.c&&y.date===e.date&&y.meal===e.meal&&y.item===e.item));q.push(e);mqSave(q)}
+function mqDone(e){mqSave(mqLoad().filter(y=>!(y.c===e.c&&y.date===e.date&&y.meal===e.meal&&y.item===e.item&&y.on===e.on)))}
+async function flushMarks(){for(const e of mqLoad()){try{await rpc('wm_put_mark',{p_code:e.c,p_date:e.date,p_meal:e.meal,p_item:e.item,p_on:e.on});mqDone(e)}catch(x){break}}if(!mqLoad().length&&ready)status('כל השינויים נשמרו')}
 function mark(d,m,x,on){const k=key(d,m,x),date=iso(dateOf(d)),c=code;on?marks.add(k):marks.delete(k);gen++;mp++;
- mq=mq.then(()=>rpc('wm_put_mark',{p_code:c,p_date:date,p_meal:m,p_item:x,p_on:on})).then(()=>{cache()},()=>{on?marks.delete(k):marks.add(k);render();toast('הסימון לא נשמר. כדאי לנסות שוב.',false)}).finally(()=>mp--)}
+ const e={c,date,meal:m,item:x,on};mqAdd(e);cache();
+ mq=mq.then(()=>rpc('wm_put_mark',{p_code:c,p_date:date,p_meal:m,p_item:x,p_on:on})).then(()=>{mqDone(e);cache()},()=>{status('אין חיבור. הסימון יישמר כשיחזור החיבור.')}).finally(()=>mp--)}
 const sorted=d=>[...mealsOf(d)].sort((a,b)=>a.time.localeCompare(b.time));
 const meal=id=>mealsOf(cur).find(m=>m.id===id);
 const groupOf=(x,k)=>Object.keys(BANK).find(g=>BANK[g].some(y=>clean(y)===x))||KIND[k][0];
@@ -436,7 +442,7 @@ async function pull(){
   if(!rb){remind=norm(v.remind);rgood=v.remind?copy(remind):null}
   for(let i=0;i<7;i++)if(v.days[i]?.meals)missing.delete(i);else missing.add(i);
   if(v.marks.length!==marks.size||v.marks.some(k=>!marks.has(k))){marks=new Set(v.marks);ch=true}
-  ready=true;$('tabs').hidden=false;cache();if(ch)render();
+  for(const e of mqLoad())if(e.c===code){const k=e.date+'|'+e.meal+'|'+e.item;e.on?marks.add(k):marks.delete(k)}ready=true;$('tabs').hidden=false;cache();if(ch)render();flushMarks();
   if(!Object.keys(bad).length)status('כל השינויים נשמרו')
  }catch(e){status(ready?'אין חיבור כרגע. מנסים שוב.':'אין חיבור. העריכה תיפתח כשיחזור החיבור.')}
  finally{pulling=0;if(user&&want!==w)pull()}
@@ -453,7 +459,7 @@ function leave(){user=null;push.on=false;del('wm-push');remind=norm();rgood=null
 $('acc').onclick=()=>open({t:'set',sec:''});
 function invite(){const c=codeOf(location.hash);if(c){const h=/^#(act|food)-/.exec(location.hash);if(h){view=h[1];cur=now();wk=0}ls('wm-invite',c);history.replaceState(null,'',location.pathname+location.search)}return c}
 function enter(u){if(user?.id===u.id)return;user=u;$('acc').hidden=false;
- try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7&&c.menus){days=c.days;menus=c.menus;code=want=c.code;chips();if(c.acts?.length===7)acts=c.acts;remind=c.remind?.how?c.remind:norm(c.remind);marks=new Set(c.marks);$('tabs').hidden=false;render()}}catch(e){}
+ try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7&&c.menus){days=c.days;menus=c.menus;code=want=c.code;chips();if(c.acts?.length===7)acts=c.acts;remind=c.remind?.how?c.remind:norm(c.remind);marks=new Set(c.marks);ready=true;$('tabs').hidden=false;render()}}catch(e){}
  if(!code)$('view').innerHTML='';status('טוען את התפריט…');checkPush().catch(()=>{});pull()}
 if(!invite()&&!ls('wm-invite')&&ls('wm-code'))ls('wm-invite',ls('wm-code'));
 const failed=/[?&]error/.test(location.search);
@@ -462,7 +468,7 @@ sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user);el
 sb.auth.onAuthStateChange((e,x)=>setTimeout(()=>{if(e==='SIGNED_IN'&&x)enter(x.user);if(e==='SIGNED_OUT'&&user)leave()},0));
 addEventListener('hashchange',()=>{if(invite()){if(user){if(code)render();pull()}else login()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
-addEventListener('online',()=>{Object.keys(bad).forEach(d=>save(d));pull()});
+addEventListener('online',()=>{Object.keys(bad).forEach(d=>save(d));flushMarks().then(()=>pull())});
 setInterval(()=>{if(!document.hidden)pull()},15000);
 }
 </script>
