@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>התפריט השבועי</title>
-<meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. לשונית נפרדת לפעילות גופנית עם תוכנית אימונים ותזכורות. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
+<meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. לשונית נפרדת לפעילות גופנית עם תוכנית אימונים. תזכורות לארוחות ולפעילות, והגדרת מספר הארוחות והשעות לכל יום. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
 <meta name="theme-color" content="#cf2f1e">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-title" content="התפריט">
@@ -99,6 +99,12 @@ details{border-bottom:1px solid var(--line)}summary{display:flex;align-items:cen
 summary .ic{transition:transform .15s}details[open] summary .ic{transform:rotate(180deg)}.sec{display:grid;gap:14px;padding-bottom:20px}.sec p{margin:0}.sec .btn{justify-self:start}
 .sw{width:26px;height:26px;border-radius:50%;display:inline-block;vertical-align:middle;margin-inline-end:8px;border:2px solid #fff}
 .sh .rw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:600}.rw input{width:26px!important;height:26px!important;min-height:0!important;accent-color:var(--red)}
+.grp{display:grid;gap:12px;border-top:1px solid var(--line);padding-top:14px}.grp h3{font-size:18px}
+.dd{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.dd button{border:2px solid var(--line);padding:4px 0}.dd [aria-pressed=true]{background:var(--lemon);border-color:var(--lemon);color:#2b1218;font-weight:700}
+.step{display:flex;align-items:center;gap:14px}.step button{width:48px;font-size:24px;line-height:1}.step output{font:600 24px Fredoka,Assistant,sans-serif;min-width:28px;text-align:center}
+.mr{display:grid;grid-template-columns:minmax(0,1fr) 124px 44px;gap:8px;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px}.mr select{grid-column:1/3}.mr button{padding:10px;color:var(--link)}
+.sh .mr input:not([type=checkbox]){padding-inline:8px}
+.mr input[type=time]::-webkit-calendar-picker-indicator{display:none}
 .sh select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:12px;min-height:48px;padding:6px 12px;width:100%}
 .mn{border-bottom:1px solid var(--line);padding-bottom:14px;display:grid;gap:8px}.mn h3{font-size:20px}.mn p{margin:0;color:var(--soft)}.mn div{display:flex;flex-wrap:wrap;gap:8px}
 </style>
@@ -147,8 +153,11 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorag
 const codeOf=s=>(String(s).match(/[0-9a-f]{20}/)||[])[0];
 const del=k=>{try{localStorage.removeItem(k)}catch(e){}};
 let code=null,want=ls('wm-cur'),menus=[],user=null,gen=0,pulling=0,marks=new Set(),mq=Promise.resolve(),mp=0;
-const noAct=()=>({items:[],skip:[]}),REM={start_on:true,before:30,mark_on:true,after:30};
-let acts=NAMES.map(noAct),remind=null,look={},push={on:false,busy:false};
+const noAct=()=>({items:[],skip:[]}),ALL=[0,1,2,3,4,5,6];
+const norm=v=>{const o=v?.opts,b={act:{start:v?.start_on??true,before:v?.before??30,mark:v?.mark_on??true,after:v?.after??30,days:ALL,off:[]},meal:{start:false,before:0,mark:false,after:30,days:ALL,off:[]},how:{silent:false,repeat:0,hide:false}};
+ for(const k in b)b[k]=copy({...b[k],...o?.[k]});return b};
+let rb=0,rd=0,rgood=null;const missing=new Set();
+let acts=NAMES.map(noAct),remind=norm(),look={},push={on:false,busy:false};
 try{look=JSON.parse(ls('wm-look')||'{}')}catch(e){}
 // מפתחות שמירה: 0-6 תפריט, a0-a6 פעילות
 const isA=d=>String(d)[0]==='a',get=d=>isA(d)?acts[+d.slice(1)]:days[d],set=(d,v)=>{if(isA(d))acts[+d.slice(1)]=v;else days[d]=v};
@@ -181,11 +190,11 @@ function chips(){$('menus').hidden=!menus.length;
  const h=menus.map(m=>`<button data-c="${esc(m.code)}" aria-pressed="${m.code===want}">${esc(m.name)}</button>`).join('')+'<button data-c="">תפריט חדש</button>';
  if($('menus').innerHTML!==h){$('menus').innerHTML=h;$('menus').querySelector('[aria-pressed=true]')?.scrollIntoView({block:'nearest',inline:'nearest'})}}
 $('menus').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(!b.dataset.c)open({t:'new',name:'',from:false});else if(b.dataset.c!==want)go(b.dataset.c)};
-const pending=()=>mp>0||Object.values(busy).some(Boolean);
+const pending=()=>mp>0||Object.values(busy).some(Boolean)||rb>0;
 async function idle(){for(let i=0;i<130&&pending();i++)await new Promise(f=>setTimeout(f,100));
  if(pending()||Object.keys(bad).length){toast('יש שינוי שעוד לא נשמר. כדאי לנסות שוב כשיש חיבור.',false);return false}return true}
 async function go(c){if(!await idle())return false;
- want=c;ls('wm-cur',c);code=null;ready=false;gen++;undoS=[];marks=new Set();remind=null;$('toast').hidden=true;$('tabs').hidden=true;$('nav').hidden=true;$('view').innerHTML='';status('טוען את התפריט…');chips();pull();return true}
+ want=c;ls('wm-cur',c);code=null;ready=false;gen++;undoS=[];marks=new Set();remind=norm();rgood=null;missing.clear();$('toast').hidden=true;$('tabs').hidden=true;$('nav').hidden=true;$('view').innerHTML='';status('טוען את התפריט…');chips();pull();return true}
 function render(){
  if(!code)return;
  $('tabs').innerHTML=SHORT.map((n,i)=>`<button data-d="${i}" class="${i===now()?'now':''}" aria-label="יום ${NAMES[i]}${i===now()?', היום':''}" aria-pressed="${cur===i}">${n}<i></i></button>`).join('')+`<button data-d="7" aria-pressed="${cur===7}">הכול<i></i></button>`;
@@ -256,18 +265,31 @@ async function pushOn(){
  await navigator.serviceWorker.ready;
  const raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),mk=()=>g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
  let x;try{x=await mk()}catch(e){await(await g.pushManager.getSubscription())?.unsubscribe();x=await mk()}
- await sendSub(x);push.on=true;ls('wm-push',user.id);if(!remind&&code)await setRemind({});return''}
+ await sendSub(x);push.on=true;ls('wm-push',user.id);if(!rgood&&code){remind=norm();saveRemind()}return''}
 async function pushOff(){const x=await subOf();if(x){await rpc('wm_drop_sub',{p_endpoint:x.endpoint});await x.unsubscribe()}push.on=false;del('wm-push')}
-async function setRemind(o){const old=remind,c=code,n={...REM,...remind,...o};remind=n;gen++;
- try{await rpc('wm_set_remind',{p_code:c,p_start:n.start_on,p_before:n.before,p_mark:n.mark_on,p_after:n.after})}catch(e){remind=old;throw e}}
+async function saveRemind(){gen++;rd=1;if(rb)return;rb=1;const c=code;
+ // ארוחות שעוד לא נשמרו בשרת צריכות להישמר, אחרת אין לפי מה לתזכר
+ if(remind.meal.start||remind.meal.mark)[...missing].forEach(d=>{missing.delete(d);save(d)});
+ while(rd){rd=0;try{const v=copy(remind);await rpc('wm_save_remind',{p_code:c,p_opts:v});rgood=v;cache()}catch(e){if(!rd){remind=copy(rgood||norm());redo('ההגדרה לא נשמרה. כדאי לנסות שוב.')}}}rb=0}
+const mealList=()=>{const m=new Map();days.forEach((_,d)=>sorted(d).forEach(x=>{if(!m.has(x.id))m.set(x.id,new Set());m.get(x.id).add(x.name)}));return[...m].map(([id,n])=>[id,[...n].join(' / ')])};
+const WEEK=[0,1,2,3,4],END=[5,6],same=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+const shape=d=>sorted(d).map(({id,kind,name,time})=>({id,kind,name,time}));
+function pickDays(l){S.me={days:[...l].sort(),rows:l.length?shape(Math.min(...l)):[]};S.me.base=JSON.stringify(S.me.rows)}
+const swap=l=>{if(JSON.stringify(S.me.rows)!==S.me.base&&!S.me.warn){S.me.warn=true;return redo()}pickDays(l);redo()};
+function mealSec(dd){if(!S.me)pickDays(WEEK);const{days:l,rows}=S.me,dif=l.some(d=>JSON.stringify(shape(d))!==JSON.stringify(shape(l[0])));
+ return `<b>לאילו ימים</b><div class="chips">${[['אמצע השבוע',WEEK],['סוף השבוע',END],['כל הימים',ALL]].map(([t,v],i)=>`<button data-pre="${i}" aria-pressed="${same(l,v)}">${t}</button>`).join('')}</div>${dd('me',l)}${S.me.warn?'<p role="alert" style="margin:0"><b>יש שינויים שלא נשמרו. כדי לוותר עליהם, לוחצים שוב על הימים.</b></p>':''}
+ ${!l.length?'<p class="note" style="margin:0">בוחרים לפחות יום אחד.</p>':`${dif?`<p class="note" style="margin:0">בימים שנבחרו יש הבדלים. מוצג יום ${NAMES[l[0]]}, ושמירה תשווה את כולם אליו.</p>`:''}
+ <div class="rw"><span>כמה ארוחות ביום</span><span class="step"><button class="btn" data-st="-1" aria-label="פחות" ${rows.length<2?'disabled':''}>−</button><output>${rows.length}</output><button class="btn" data-st="1" aria-label="יותר" ${rows.length>9?'disabled':''}>+</button></span></div>
+ ${rows.map((x,i)=>`<div class="mr"><input id="mrn${i}" data-mn="${i}" maxlength="40" value="${esc(x.name)}" aria-label="שם הארוחה"><input id="mrt${i}" type="time" data-mt="${i}" value="${esc(x.time)}" aria-label="שעה"><button data-rm="${i}" aria-label="הסרת ${esc(x.name)}" ${rows.length<2?'disabled':''}>${svg('M6 6l12 12M18 6L6 18')}</button><select id="mrk${i}" data-mk="${i}" aria-label="סוג הצעות">${[['b','הצעות לבוקר'],['s','הצעות לנשנוש'],['a','הצעות לביניים'],['e','הצעות לערב']].map(([v,t])=>`<option value="${v}" ${v===x.kind?'selected':''}>${t}</option>`).join('')}</select></div>`).join('')}
+ <button class="main" data-x="savemeals">שמירה ל${same(l,ALL)?'כל הימים':same(l,WEEK)?'אמצע השבוע':same(l,END)?'סוף השבוע':l.length===1?'יום '+NAMES[l[0]]:l.length+' ימים'}</button><p class="note" style="margin:0">המאכלים של ארוחות שנשארות לא משתנים. ארוחה שמסירים נמחקת עם המאכלים שלה, ואפשר לבטל מיד אחרי השמירה.</p>`}`}
 const redo=msg=>{if(S?.t==='set'){S.msg=msg||'';const y=$('dlg').scrollTop;sheet();$('dlg').scrollTop=y}};
-$('sh').addEventListener('change',async e=>{const t=e.target,on=t.checked,v=+t.value;let p;
+$('sh').addEventListener('change',async e=>{const t=e.target,on=t.checked,v=+t.value;
  if(t.id==='am'){S.min=v;return}
  if(t.id==='pon'){push.busy=true;let m='';try{m=on?await pushOn():(await pushOff(),'')}catch(x){m='הפעולה לא הצליחה. כדאי לנסות שוב.'}push.busy=false;return redo(m)}
- if(t.id==='rs')p={start_on:on};if(t.id==='rm')p={mark_on:on};if(t.id==='rb')p={before:v};if(t.id==='ra')p={after:v};
- if(p){try{const w=setRemind(p);redo();await w}catch(x){redo('ההגדרה לא נשמרה. כדאי לנסות שוב.')}}});
+ if(t.dataset.r){const[g,k]=t.dataset.r.split('.');remind[g][k]=t.type==='checkbox'?on:v;saveRemind();redo()}
+ if(t.dataset.mk){S.me.rows[t.dataset.mk].kind=t.value}});
 $('sh').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k&&S?.t==='set'){if(e.target.open){S.sec=k;$('sh').querySelectorAll('details').forEach(d=>{if(d!==e.target)d.open=false})}else if(S.sec===k)S.sec=''}},true);
-navigator.serviceWorker?.addEventListener('message',e=>{const c=e.data?.act;if(c===undefined)return;view='act';wk=0;cur=now();if($('dlg').open)close();render();if(c&&c!==want&&menus.some(m=>m.code===c))go(c)});
+navigator.serviceWorker?.addEventListener('message',e=>{const c=e.data?.act;if(c===undefined)return;view=e.data.view||'act';wk=0;cur=now();if($('dlg').open)close();render();if(c&&c!==want&&menus.some(m=>m.code===c))go(c)});
 const nameOf=c=>menus.find(m=>m.code===c)?.name||'';
 const head=t=>`<div class="top"><h2 id="dt">${esc(t)}</h2><button class="btn" data-x="close">סגירה</button></div>`;
 function sheet(){
@@ -281,16 +303,24 @@ function sheet(){
   <div class="chips">${Object.keys(ABANK).map(g=>`<button data-ag="${g}" aria-pressed="${g===S.g}">${g}</button>`).join('')}</div><div class="chips">${ABANK[S.g].map(x=>`<button data-an="${x}" aria-pressed="${x===S.name}">${x}</button>`).join('')}</div>
   <label for="at">שעה<input id="at" type="time" value="${esc(S.time)}"></label><label for="am">משך<select id="am">${[...new Set([10,15,20,30,45,60,90,120,S.min])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===S.min?'selected':''}>${n} דקות</option>`).join('')}</select></label>
   <label class="ck"><input type="checkbox" id="ao" ${S.once?'checked':''}>רק ל-${dateOf(S.d).getDate()}.${dateOf(S.d).getMonth()+1}, לא בכל שבוע</label><button class="main" data-x="saveact">שמירה</button>${S.id?'<button class="btn" data-x="delact">מחיקת הפעילות מהתוכנית</button>':''}`;
- if(S.t==='set'){const R=remind||REM,o=(id,v,l)=>`<select id="${id}">${l.map(n=>`<option value="${n}" ${n===v?'selected':''}>${n?n+' דקות':'מיד'}</option>`).join('')}</select>`,
+ if(S.t==='set'){const R=remind,MIN=[0,10,15,30,45,60,120],
+  o=(k,z)=>{const[g,f]=k.split('.'),v=R[g][f];return `<select id="r-${g}-${f}" data-r="${k}">${[...new Set([...MIN,v])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===v?'selected':''}>${n?n+' דקות':z}</option>`).join('')}</select>`},
+  tg=(k,t)=>{const[g,f]=k.split('.');return `<label class="rw" for="r-${g}-${f}">${t}<input type="checkbox" id="r-${g}-${f}" data-r="${k}" ${R[g][f]?'checked':''}></label>`},
+  dd=(g,l)=>`<div class="dd" role="group" aria-label="ימים">${SHORT.map((n,i)=>`<button data-dg="${g}" data-dv="${i}" aria-label="${NAMES[i]}" aria-pressed="${l.includes(i)}">${n}</button>`).join('')}</div>`,
+  any=g=>R[g].start||R[g].mark,none=(g)=>R[g].days.length?'':'<p class="note" style="margin:0">לא נבחר אף יום, ולכן לא תישלח תזכורת.</p>',
   sec=(k,t,h)=>`<details data-k="${k}" ${S.sec===k?'open':''}><summary>${t}${svg('M6 9l6 6 6-6')}</summary><div class="sec">${h}</div></details>`,
   seg=(k,l)=>`<div class="seg" role="group">${l.map(([v,t])=>`<button data-lk="${k}" data-lv="${v}" aria-pressed="${(look[k]||'')===v}">${t}</button>`).join('')}</div>`;
   $('sh').innerHTML=head('הגדרות')+'<div>'+sec('manage','ניהול',menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><div><button class="btn" data-x="ren" data-c="${esc(m.code)}">שינוי שם</button><button class="btn" data-x="leave" data-c="${esc(m.code)}">הסרה</button></div></div>`).join('')+`<button class="main" data-x="new">תפריט חדש</button><p>מחוברים בתור <bdi>${esc(user?.email||'')}</bdi></p><button class="btn" data-x="out">יציאה מהחשבון</button>`)
-  +sec('share','שיתוף',`<p>לכל תפריט יש קישור הזמנה משלו. מי שמצטרף רואה את התזונה ואת הפעילות בתפריט הזה בלבד, ויכול לערוך ולסמן.</p>`+menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><p>${m.people>1?m.people+' אנשים מחוברים':'רק החשבון הזה מחובר'}</p><div><button class="btn" data-x="share" data-c="${esc(m.code)}">העתקת קישור הזמנה</button></div></div>`).join(''))
+  +(code?sec('meals','ארוחות',mealSec(dd)):'')+sec('share','שיתוף',`<p>לכל תפריט יש קישור הזמנה משלו. מי שמצטרף רואה את התזונה ואת הפעילות בתפריט הזה בלבד, ויכול לערוך ולסמן.</p>`+menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><p>${m.people>1?m.people+' אנשים מחוברים':'רק החשבון הזה מחובר'}</p><div><button class="btn" data-x="share" data-c="${esc(m.code)}">העתקת קישור הזמנה</button></div></div>`).join(''))
   +sec('look','עיצוב',`<b>מצב תצוגה</b>${seg('theme',[['','אוטומטי'],['light','בהיר'],['dark','כהה']])}<b>צבע</b><div class="chips">${[['','עגבנייה','#cf2f1e'],['plum','שזיף','#6a2347'],['sea','ים','#0c5f7a'],['forest','יער','#2b6a3b']].map(([v,t,c])=>`<button data-lk="color" data-lv="${v}" aria-pressed="${(look.color||'')===v}"><span class="sw" style="background:${c}"></span>${t}</button>`).join('')}</div><b>גודל טקסט</b>${seg('big',[['','רגיל'],['1','גדול']])}<p class="note">העיצוב נשמר במכשיר הזה בלבד.</p>`)
   +sec('remind','תזכורות',`<label class="rw" for="pon">תזכורות במכשיר הזה<input type="checkbox" id="pon" ${push.on?'checked':''} ${push.busy?'disabled':''}></label>${S.msg?`<p role="alert"><b>${esc(S.msg)}</b></p>`:''}`+(push.on&&code?`${menus.length>1?`<p class="note" style="margin:0">ההגדרות הבאות הן לתפריט "${esc(nameOf(code))}". לכל תפריט הגדרות משלו.</p>`:''}
-   <label class="rw" for="rs">תזכורת לפעילות<input type="checkbox" id="rs" ${R.start_on?'checked':''}></label>${R.start_on?`<label for="rb">כמה זמן לפני הפעילות${o('rb',R.before,[0,10,15,30,60,120])}</label>`:''}
-   <label class="rw" for="rm">תזכורת לסמן אחרי הפעילות<input type="checkbox" id="rm" ${R.mark_on?'checked':''}></label>${R.mark_on?`<label for="ra">כמה זמן אחרי סיום הפעילות${o('ra',R.after,[0,10,15,30,60,120])}</label>`:''}
-   <p class="note" style="margin:0">אם הפעילות כבר סומנה, התזכורת לא תישלח.</p><button class="btn" data-x="ptest">שליחת תזכורת ניסיון</button>`:'<p class="note" style="margin:0">התזכורות מגיעות גם כשהאפליקציה סגורה. מפעילים אותן בנפרד בכל מכשיר.</p>'))+'</div>'}
+   <div class="grp"><h3>ארוחות</h3>${tg('meal.start','תזכורת לארוחה')}${R.meal.start?`<label for="r-meal-before">כמה זמן לפני הארוחה${o('meal.before','בשעת הארוחה')}</label>`:''}${tg('meal.mark','תזכורת לסמן אחרי הארוחה')}${R.meal.mark?`<label for="r-meal-after">כמה זמן אחרי שעת הארוחה${o('meal.after','מיד')}</label>`:''}
+   ${any('meal')?`<b>באילו ימים</b>${dd('meal',R.meal.days)}${none('meal')}<b>אילו ארוחות</b><div class="chips">${mealList().map(([id,n])=>`<button data-off="${esc(id)}" aria-pressed="${!R.meal.off.includes(id)}">${esc(n)}</button>`).join('')}</div>`:''}</div>
+   <div class="grp"><h3>פעילות גופנית</h3>${tg('act.start','תזכורת לפעילות')}${R.act.start?`<label for="r-act-before">כמה זמן לפני הפעילות${o('act.before','בשעת הפעילות')}</label>`:''}${tg('act.mark','תזכורת לסמן אחרי הפעילות')}${R.act.mark?`<label for="r-act-after">כמה זמן אחרי סיום הפעילות${o('act.after','מיד')}</label>`:''}
+   ${any('act')?`<b>באילו ימים</b>${dd('act',R.act.days)}${none('act')}`:''}</div>
+   <div class="grp"><h3>איך לתזכר</h3><div class="seg" role="group" aria-label="צליל"><button data-sil="0" aria-pressed="${!R.how.silent}">עם צליל</button><button data-sil="1" aria-pressed="${R.how.silent}">בשקט</button></div>
+   ${R.meal.mark||R.act.mark?`<label for="r-how-repeat">תזכורת נוספת אם עוד לא סומן${o('how.repeat','בלי תזכורת נוספת')}</label>`:''}${tg('how.hide','להסתיר את הפרטים בהתראה')}
+   <p class="note" style="margin:0">מה שכבר סומן לא יקבל תזכורת. צליל ורטט תלויים גם בהגדרות הטלפון.</p><button class="btn" data-x="ptest">שליחת תזכורת ניסיון</button></div>`:'<p class="note" style="margin:0">התזכורות מגיעות גם כשהאפליקציה סגורה. מפעילים אותן בנפרד בכל מכשיר.</p>'))+'</div>'}
  if(S.t==='new')$('sh').innerHTML=head('תפריט חדש')+`<label for="nn">שם התפריט<input id="nn" maxlength="30" autocomplete="off" placeholder="למשל: אבא ונועה" value="${esc(S.name)}"></label>${code?`<label class="ck"><input type="checkbox" id="nf" ${S.from?'checked':''}>להתחיל מעותק של "${esc(nameOf(code))}"</label>`:''}<button class="main" data-x="create">יצירה</button>`;
  if(S.t==='ren')$('sh').innerHTML=head('שינוי שם')+`<label for="nn">שם התפריט<input id="nn" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><p style="margin:0">השם החדש יופיע אצל כל מי שמחובר לתפריט.</p><button class="main" data-x="rename">שמירה</button>`;
  if(S.t==='leave')$('sh').innerHTML=head('הסרת "'+nameOf(S.c)+'"')+`<p style="margin:0">${menus.find(m=>m.code===S.c)?.people>1?'התפריט יוסר מהחשבון הזה בלבד ויישאר אצל האחרים. אפשר לחזור אליו עם קישור הזמנה.':'אין אנשים אחרים בתפריט, ולכן הוא יימחק לגמרי ואי אפשר יהיה לשחזר אותו.'}</p><button class="main" data-x="doleave">הסרה</button><button class="btn" data-x="close">ביטול</button>`;
@@ -301,17 +331,27 @@ function opts(){const M=meal(S.m),t=S.v.trim(),q=t===M.items[S.i]?'':t,src=q?Obj
  $('opts').innerHTML=l.map(x=>`<button data-o="${esc(x)}">${esc(x)}</button>`).join('')||'<p>אין הצעות מתאימות. אפשר לכתוב כל דבר בשדה למעלה.</p>';
  $('free').hidden=!q;$('free').textContent=S.i<0?'הוספת '+q:'שמירת השינוי'}
 function put(x){const{m,i}=S,M=meal(m);close();if(M&&M.items.includes(x)&&M.items[i]!==x)return toast('הפריט כבר נמצא בארוחה',false);if(M&&M.items[i]!==x)commit([cur],()=>{const o=M.items[i];if(i>=0&&!future(cur)&&marks.has(key(cur,m,o))){mark(cur,m,o,false);mark(cur,m,x,true)}if(i<0)M.items.push(x);else M.items[i]=x},i<0?'נוסף: '+x:'הוחלף: '+x)}
-$('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='an'){S.name=t.value;$('sh').querySelectorAll('[data-an]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an===S.name))}if(t.id==='at')S.time=t.value;if(t.id==='ao')S.once=t.checked;if(t.id==='q'){S.v=t.value;opts()}if(t.id==='easy'){S.easy=t.checked;opts()}if(t.id==='nn')S.name=t.value;if(t.id==='nf')S.from=t.checked;if(t.id==='mn')S.name=t.value;if(t.id==='mt')S.time=t.value;if(t.id==='ma')S.all=t.checked});
+$('sh').addEventListener('input',e=>{const t=e.target;if(t.dataset.mn)S.me.rows[t.dataset.mn].name=t.value;if(t.dataset.mt)S.me.rows[t.dataset.mt].time=t.value;if(t.id==='an'){S.name=t.value;$('sh').querySelectorAll('[data-an]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an===S.name))}if(t.id==='at')S.time=t.value;if(t.id==='ao')S.once=t.checked;if(t.id==='q'){S.v=t.value;opts()}if(t.id==='easy'){S.easy=t.checked;opts()}if(t.id==='nn')S.name=t.value;if(t.id==='nf')S.from=t.checked;if(t.id==='mn')S.name=t.value;if(t.id==='mt')S.time=t.value;if(t.id==='ma')S.all=t.checked});
 $('sh').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nn'){e.preventDefault();$('sh').querySelector('.main').click()}if(e.key==='Enter'&&e.target.id==='q'&&S.v.trim()){e.preventDefault();put(S.v.trim())}});
 $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset.x;
  if(b.dataset.o)return put(b.dataset.o);
  if(b.dataset.g){S.g=b.dataset.g;S.v=S.i<0?'':meal(S.m).items[S.i];return sheet()}
  if(b.dataset.to){const n=+b.dataset.to;S.to=S.to.includes(n)?S.to.filter(y=>y!==n):[...S.to,n];return sheet()}
  const c=b.dataset.c;
+ const D=b.dataset,flip=(l,v)=>l.includes(v)?l.filter(x=>x!==v):[...l,v].sort();
+ if(D.pre)return swap([WEEK,END,ALL][D.pre]);
+ if(D.dg==='me')return swap(flip(S.me.days,+D.dv));
+ if(D.dg){remind[D.dg].days=flip(remind[D.dg].days,+D.dv);saveRemind();return redo()}
+ if(D.off){remind.meal.off=flip(remind.meal.off,D.off);saveRemind();return redo()}
+ if(D.sil){remind.how.silent=D.sil==='1';saveRemind();return redo()}
+ if(D.rm){S.me.rows.splice(+D.rm,1);return redo()}
+ if(D.st){const l=S.me.rows;if(D.st<0)l.pop();else{const e=l.at(-1),h=Math.min(23,+(e?.time||'08:00').slice(0,2)+2);l.push({id:'n'+Date.now(),kind:'s',name:'נשנוש',time:String(h).padStart(2,'0')+':00'})}return redo()}
+ if(x==='savemeals'){const{days:l,rows}=S.me,i=rows.findIndex(x=>!x.name.trim()||!x.time);if(i>=0)return $((rows[i].name.trim()?'mrt':'mrn')+i).focus();close();
+  commit(l,()=>l.forEach(d=>{const old=days[d].meals;days[d]={...days[d],meals:rows.map(x=>({...x,name:x.name.trim(),items:copy(old.find(o=>o.id===x.id)?.items||tmpl(d).meals.find(o=>o.id===x.id)?.items||[])}))}}),'הארוחות עודכנו');return}
  if(b.dataset.ag){S.g=b.dataset.ag;return sheet()}
  if(b.dataset.an){S.name=b.dataset.an;return sheet()}
  if(b.dataset.lk){look[b.dataset.lk]=b.dataset.lv;ls('wm-look',JSON.stringify(look));paint();return redo()}
- if(x==='ptest'){b.disabled=true;rpc('wm_push_test',{p_code:code}).then(()=>redo('נשלחה. היא אמורה להגיע תוך כמה שניות.'),()=>redo('השליחה לא הצליחה. כדאי לנסות שוב.'));return}
+ if(x==='ptest'){b.disabled=true;idle().then(()=>rpc('wm_push_test',{p_code:code})).then(()=>redo('נשלחה. היא אמורה להגיע תוך כמה שניות.'),()=>redo('השליחה לא הצליחה. כדאי לנסות שוב.'));return}
  if(x==='saveact'){const s=S,n=s.name.trim();if(!n)return $('an').focus();if(!s.time)return $('at').focus();const t=iso(dateOf(cur));close();
   commit(['a'+cur],()=>{const a=acts[cur];tidy(a);a.skip=a.skip.filter(x=>x!==t);const o={id:s.id||'n'+Date.now(),name:n,time:s.time,min:s.min};if(s.once)o.once=t;const i=a.items.findIndex(x=>x.id===s.id);if(i<0)a.items.push(o);else a.items[i]=o},s.id?'הפעילות עודכנה':'נוספה פעילות');return}
  if(x==='delact'){const id=S.id;close();commit(['a'+cur],()=>{acts[cur].items=acts[cur].items.filter(x=>x.id!==id)},'הפעילות נמחקה מהתוכנית');return}
@@ -351,7 +391,8 @@ async function pull(){
   code=want=w=v.code;ls('wm-cur',code);chips();
   for(let i=0;i<7;i++)if(!busy[i]&&!bad[i]){const n=v.days[i]?.meals?v.days[i]:tmpl(i);if(JSON.stringify(n)!==JSON.stringify(days[i])){days[i]=n;ch=true}}
   for(let i=0;i<7;i++)if(!busy['a'+i]&&!bad['a'+i]){const n=v.acts?.[i]?.items?v.acts[i]:noAct();if(JSON.stringify(n)!==JSON.stringify(acts[i])){acts[i]=n;ch=true}}
-  remind=v.remind;
+  if(!rb){remind=norm(v.remind);rgood=v.remind?copy(remind):null}
+  for(let i=0;i<7;i++)if(v.days[i]?.meals)missing.delete(i);else missing.add(i);
   if(v.marks.length!==marks.size||v.marks.some(k=>!marks.has(k))){marks=new Set(v.marks);ch=true}
   ready=true;$('tabs').hidden=false;cache();if(ch)render();
   if(!Object.keys(bad).length)status('כל השינויים נשמרו')
@@ -366,11 +407,11 @@ function ask(m){status('');
  panel('עוד אין תפריט בחשבון',m||'אפשר להצטרף עם קישור הזמנה, או ליצור תפריט חדש.','<label for="cd">קישור הזמנה<input id="cd" dir="ltr" autocomplete="off"></label><button class="main" id="cgo">הצטרפות</button><button class="btn" id="cnew">יצירת תפריט חדש</button>');
  $('cnew').onclick=()=>open({t:'new',name:'',from:false});
  $('cgo').onclick=()=>{const c=codeOf($('cd').value);if(!c)return ask('זה לא נראה כמו קישור הזמנה.');ls('wm-invite',c);status('טוען…');pull()}}
-function leave(){user=null;push.on=false;del('wm-push');remind=null;code=want=null;menus=[];ready=false;marks=new Set();undoS=[];for(const i in bad)delete bad[i];del('wm-days2');del('wm-invite');del('wm-cur');chips();login()}
+function leave(){user=null;push.on=false;del('wm-push');remind=norm();rgood=null;missing.clear();code=want=null;menus=[];ready=false;marks=new Set();undoS=[];for(const i in bad)delete bad[i];del('wm-days2');del('wm-invite');del('wm-cur');chips();login()}
 $('acc').onclick=()=>open({t:'set',sec:''});
-function invite(){const c=codeOf(location.hash);if(c){if(location.hash.startsWith('#act-')){view='act';cur=now();wk=0}ls('wm-invite',c);history.replaceState(null,'',location.pathname+location.search)}return c}
+function invite(){const c=codeOf(location.hash);if(c){const h=/^#(act|food)-/.exec(location.hash);if(h){view=h[1];cur=now();wk=0}ls('wm-invite',c);history.replaceState(null,'',location.pathname+location.search)}return c}
 function enter(u){if(user?.id===u.id)return;user=u;$('acc').hidden=false;
- try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7&&c.menus){days=c.days;menus=c.menus;code=want=c.code;chips();if(c.acts?.length===7)acts=c.acts;remind=c.remind;marks=new Set(c.marks);$('tabs').hidden=false;render()}}catch(e){}
+ try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7&&c.menus){days=c.days;menus=c.menus;code=want=c.code;chips();if(c.acts?.length===7)acts=c.acts;remind=c.remind?.how?c.remind:norm(c.remind);marks=new Set(c.marks);$('tabs').hidden=false;render()}}catch(e){}
  if(!code)$('view').innerHTML='';status('טוען את התפריט…');checkPush().catch(()=>{});pull()}
 if(!invite()&&!ls('wm-invite')&&ls('wm-code'))ls('wm-invite',ls('wm-code'));
 const failed=/[?&]error/.test(location.search);
