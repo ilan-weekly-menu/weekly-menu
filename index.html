@@ -2,7 +2,7 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rOAXeqm95mKt6wOe/jEyOXm0mDUnzmfI8m38pOvhado=' 'sha256-pLKwEOiKgyTmmBZsNn2NMGiQLFVhojnjMYMpzBs+QZo='; style-src 'sha256-X0V2OAv+UUoEfXgHu2RAACDPZcp2VUrKq6Bnt0zEypw=' 'sha256-JoVdQVhJJ9fjGMxX+7rF2lSpgw8QKNxDoBhcjnJ/If8=' 'sha256-hX+NAAXzSPBIHBW+6HS/SWsQT4dUF/7Q4Eaobcp33V4=' 'sha256-34bYTmoGhD8lehgjYfz0DSiVif7OgNYtkHZqdu+np9Q='; style-src-attr 'unsafe-inline'; img-src 'self'; font-src data:; connect-src https://btbqngxgxsvbcocxxdhk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-rOAXeqm95mKt6wOe/jEyOXm0mDUnzmfI8m38pOvhado=' 'sha256-W++PEfZ1wZ/se0ycb9TS45biRhGRgRChTP+0Boz/aXU='; style-src 'sha256-X0V2OAv+UUoEfXgHu2RAACDPZcp2VUrKq6Bnt0zEypw=' 'sha256-JoVdQVhJJ9fjGMxX+7rF2lSpgw8QKNxDoBhcjnJ/If8=' 'sha256-hX+NAAXzSPBIHBW+6HS/SWsQT4dUF/7Q4Eaobcp33V4=' 'sha256-34bYTmoGhD8lehgjYfz0DSiVif7OgNYtkHZqdu+np9Q='; style-src-attr 'unsafe-inline'; img-src 'self'; font-src data:; connect-src https://btbqngxgxsvbcocxxdhk.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>התפריט השבועי</title>
 <meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. לשונית נפרדת לפעילות גופנית עם תוכנית אימונים. תזכורות לארוחות ולפעילות, והגדרת מספר הארוחות והשעות לכל יום. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
@@ -124,7 +124,7 @@ summary .ic{transition:transform .15s}details[open] summary .ic{transform:rotate
 <script src="vendor/supabase.js"></script>
 <script>
 {
-const VER='v1.2';
+const VER='v1.3';
 const $=i=>document.getElementById(i),esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';'),copy=x=>JSON.parse(JSON.stringify(x));
 const NAMES=['ראשון','שני','שלישי','רביעי','חמישי','שישי','שבת'],SHORT=['א׳','ב׳','ג׳','ד׳','ה׳','ו׳','ש׳'];
 // * = קל לאכול גם כשאין תיאבון
@@ -224,11 +224,11 @@ function render(){
  $('nav').hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
  if(view==='act')return renderAct(dis);
  $('view').innerHTML=cur===7?`<div class="top"><h2>כל השבוע</h2></div>`+wkNav()+days.map((_,d)=>`<button class="day" data-d="${d}"><h3>יום ${NAMES[d]}</h3>${sorted(d).map(m=>`<p><b>${esc(m.time)}</b> ${m.items.map(esc).join(', ')||'עדיין ריק'}</p>`).join('')}</button>`).join('')
- :`${wkNav()}<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dateOf(cur).getDate()}.${dateOf(cur).getMonth()+1}</span></h2><button class="btn" data-a="newmeal" ${dis}>הוספת ארוחה</button></div>`+
- (sorted(cur).map(m=>`<section class="meal"><button class="mh" data-a="meal" data-m="${esc(m.id)}" ${dis} aria-label="עריכת ${esc(m.name)}, ${esc(m.time)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${ART[m.kind]||ART.s}</svg><h3>${esc(m.name)}</h3><time>${esc(m.time)}</time></button>
- ${m.items.map((x,i)=>{const on=marks.has(key(cur,m.id,x));return `<div class="it ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="eat" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-pressed="${on}" aria-label="אכלתי: ${esc(x)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="t" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis}>${esc(x)}</button><button class="r" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="עריכת ${esc(x)}">${svg('M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3')}</button><button class="r" data-a="swap" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="החלפה מהירה של ${esc(x)}">${svg('M4 9h15l-4-4M20 15H5l4 4')}</button></div>`}).join('')}
- <button class="add" data-a="add" data-m="${esc(m.id)}" ${dis}>הוספת פריט</button></section>`).join('')||'<p>אין ארוחות ביום הזה. אפשר להוסיף ארוחה או לשחזר את התפריט המקורי.</p>')+
- `<div class="acts"><button class="btn" data-a="copyday" ${dis}>העתקה ליום אחר</button><button class="btn" data-a="text">העתקה כטקסט</button><button class="btn" data-a="reset" ${dis}>שחזור היום המקורי</button></div>`;
+ :`${wkNav()}<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dateOf(cur).getDate()}.${dateOf(cur).getMonth()+1}</span></h2>${canEdit()?`<button class="btn" data-a="newmeal" ${dis}>הוספת ארוחה</button>`:''}</div>`+
+ (sorted(cur).map(m=>`<section class="meal"><button class="mh" data-a="meal" data-m="${esc(m.id)}" ${dis} ${canEdit()?"":"disabled"} aria-label="עריכת ${esc(m.name)}, ${esc(m.time)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${ART[m.kind]||ART.s}</svg><h3>${esc(m.name)}</h3><time>${esc(m.time)}</time></button>
+ ${m.items.map((x,i)=>{const on=marks.has(key(cur,m.id,x));return `<div class="it ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="eat" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-pressed="${on}" aria-label="אכלתי: ${esc(x)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="t" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis} ${canEdit()?"":"disabled"}>${esc(x)}</button>${canEdit()?`<button class="r" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="עריכת ${esc(x)}">${svg('M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3')}</button><button class="r" data-a="swap" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="החלפה מהירה של ${esc(x)}">${svg('M4 9h15l-4-4M20 15H5l4 4')}</button>`:``}</div>`}).join('')}
+ ${canEdit()?`<button class="add" data-a="add" data-m="${esc(m.id)}" ${dis}>הוספת פריט</button>`:''}</section>`).join('')||'<p>אין ארוחות ביום הזה. אפשר להוסיף ארוחה או לשחזר את התפריט המקורי.</p>')+
+ `<div class="acts">${canEdit()?`<button class="btn" data-a="copyday" ${dis}>העתקה ליום אחר</button>`:``}<button class="btn" data-a="text">העתקה כטקסט</button>${canEdit()?`<button class="btn" data-a="reset" ${dis}>שחזור היום המקורי</button>`:``}</div>`;
 }
 const SHOE='<circle cx="36" cy="36" r="35" fill="#8fd0e6"/><path d="M12 28c5 3 9 2 13-3l5-5 14 13c4 4 9 5 14 6 4 1 5 4 5 9H11c-2-7-2-14 1-20z" fill="#fff"/><path d="M12 28c5 3 9 2 13-3l3-3 5 5c-6 8-13 11-22 11 0-4 0-7 1-10z" fill="#f58a1f"/><path d="M10 47h53v3c0 3-2 5-5 5H16c-4 0-6-3-6-8z" fill="#cf2f1e"/><path d="M35 31l5-4M39 35l5-4M43 38l5-3" stroke="#2b1218" stroke-width="2.5" stroke-linecap="round"/>';
 const ABANK={'בחוץ':['הליכה','ריצה קלה','רכיבה על אופניים','טיול עם הכלב','משחק בפארק'],'בבית':['ריקוד','אימון כוח קליל בבית','קפיצה בחבל','פילאטיס','יוגה ומתיחות'],'משחקי כדור':['כדורסל','כדורגל','כדורעף','טניס','טניס שולחן'],'חוג או מועדון':['שחייה','חוג ריקוד','אמנויות לחימה','טיפוס','התעמלות','חדר כושר']};
@@ -240,9 +240,9 @@ function renderAct(dis){const dt=fmtD,wkb=wkNav();
  if(cur===7){$('view').innerHTML=`<div class="top"><h2>תוכנית האימונים</h2></div>${wkb}`+NAMES.map((n,d)=>{const l=todays(d);return `<button class="day" data-d="${d}"><h3>יום ${n} <span class="date">${dt(d)}</span></h3>${l.map(x=>`<p><b>${esc(x.time)}</b> ${esc(x.name)}, ${x.min} דקות${marks.has(key(d,'act',x.id))?' ✓':''}</p>`).join('')||'<p class="date">אין פעילות</p>'}</button>`}).join('');return}
  const l=todays(cur),off=!l.length;
  $('view').innerHTML=`${wkb}<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dt(cur)}</span></h2></div>
- <div class="seg" role="group" aria-label="פעילות ביום הזה"><button data-a="aon" ${dis} aria-pressed="${!off}">יש פעילות</button><button data-a="aoff" ${dis} aria-pressed="${off}">אין פעילות</button></div>`+
+ ${canEdit()?`<div class="seg" role="group" aria-label="פעילות ביום הזה"><button data-a="aon" ${dis} aria-pressed="${!off}">יש פעילות</button><button data-a="aoff" ${dis} aria-pressed="${off}">אין פעילות</button></div>`:``}`+
  (off?`<p class="note">${skipped(cur)&&plan(cur).length?`הפעילות בוטלה רק ב-${dt(cur)}. התוכנית הקבועה חוזרת בשבוע שאחריו.`:'יום בלי פעילות. אפשר ללחוץ על "יש פעילות" ולבחור.'}</p>`
- :l.map(x=>{const on=marks.has(key(cur,'act',x.id));return `<section class="act ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="did" data-m="${esc(x.id)}" ${dis} aria-pressed="${on}" aria-label="בוצע: ${esc(x.name)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="bd" data-a="aedit" data-m="${esc(x.id)}" ${dis} aria-label="עריכת ${esc(x.name)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${SHOE}</svg><span style="flex:1"><h3>${esc(x.name)}</h3><small>${x.min} דקות${x.once?', רק השבוע':''}</small></span><time>${esc(x.time)}</time></button></section>`}).join('')+`<button class="add" data-a="anew" ${dis}>הוספת פעילות</button>`)}
+ :l.map(x=>{const on=marks.has(key(cur,'act',x.id));return `<section class="act ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="did" data-m="${esc(x.id)}" ${dis} aria-pressed="${on}" aria-label="בוצע: ${esc(x.name)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="bd" data-a="aedit" data-m="${esc(x.id)}" ${dis} ${canEdit()?"":"disabled"} aria-label="עריכת ${esc(x.name)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${SHOE}</svg><span style="flex:1"><h3>${esc(x.name)}</h3><small>${x.min} דקות${x.once?', רק השבוע':''}</small></span><time>${esc(x.time)}</time></button></section>`}).join('')+`${canEdit()?`<button class="add" data-a="anew" ${dis}>הוספת פעילות</button>`:''}`)}
 const newAct=()=>open({t:'act',id:'',name:'',time:'17:30',min:30,once:false,g:'בחוץ'});
 $('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;ls('wm-view',view);render();scrollTo(0,0)};
 if(ls('wm-view')==='act')view='act';
@@ -268,6 +268,11 @@ $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)retur
  if(a==='text'){const t='יום '+NAMES[cur]+'\n'+sorted(cur).map(m=>`${m.time} ${m.name}: ${m.items.join(', ')}`).join('\n');
   Promise.resolve().then(()=>navigator.clipboard.writeText(t)).then(()=>toast('הטקסט הועתק',false),()=>toast('ההעתקה לא הצליחה',false))}
 };
+
+async function loadMembers(){const el=$('members');if(!el||!code)return;
+ try{const l=await rpc('wm_members_list',{p_code:code});const owner=myRole()==='owner';
+  el.innerHTML='<b>חברים בתפריט הנוכחי</b>'+l.map(m=>`<div class="mn"><h3>${esc(m.name)}${m.me?' (אני)':''}</h3><p>${ROLE_T[m.role]||m.role}</p>${owner&&!m.me?`<div><button class="btn" data-x="role" data-u="${esc(m.user_id)}" data-r="${m.role==='editor'?'marker':'editor'}">${m.role==='editor'?'הורדה למסמן':'קידום לעורך'}</button><button class="btn" data-x="kick" data-u="${esc(m.user_id)}">הסרת חבר</button></div>`:''}</div>`).join('');
+ }catch(e){el.innerHTML='<p class="note">רשימת החברים לא נטענה.</p>'}}
 function open(s){S=s;S.d=cur;sheet();if(!$('dlg').open)$('dlg').showModal()}
 const close=()=>$('dlg').close();
 $('dlg').addEventListener('close',()=>{S=null});
@@ -314,6 +319,9 @@ $('sh').addEventListener('change',async e=>{const t=e.target,on=t.checked,v=+t.v
 $('sh').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k&&S?.t==='set'){if(e.target.open){S.sec=k;$('sh').querySelectorAll('details').forEach(d=>{if(d!==e.target)d.open=false})}else if(S.sec===k)S.sec=''}},true);
 navigator.serviceWorker?.addEventListener('message',e=>{const c=e.data?.act;if(c===undefined)return;view=e.data.view||'act';wk=0;cur=now();if($('dlg').open)close();render();if(c&&c!==want&&menus.some(m=>m.code===c))go(c)});
 const nameOf=c=>menus.find(m=>m.code===c)?.name||'';
+const myRole=()=>menus.find(m=>m.code===code)?.role||'editor';
+const canEdit=()=>myRole()!=='marker';
+const ROLE_T={owner:'בעלים',editor:'עורך',marker:'מסמן'};
 const head=t=>`<div class="top"><h2 id="dt">${esc(t)}</h2><button class="btn" data-x="close">סגירה</button></div>`;
 function sheet(){
  if(S.t==='pick'){const M=meal(S.m);if(!M)return close();
@@ -326,15 +334,15 @@ function sheet(){
   <div class="chips">${Object.keys(ABANK).map(g=>`<button data-ag="${g}" aria-pressed="${g===S.g}">${g}</button>`).join('')}</div><div class="chips">${ABANK[S.g].map(x=>`<button data-an="${x}" aria-pressed="${x===S.name}">${x}</button>`).join('')}</div>
   <label for="at">שעה<input id="at" type="time" value="${esc(S.time)}"></label><label for="am">משך<select id="am">${[...new Set([10,15,20,30,45,60,90,120,S.min])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===S.min?'selected':''}>${n} דקות</option>`).join('')}</select></label>
   <label class="ck"><input type="checkbox" id="ao" ${S.once?'checked':''}>רק ל-${dateOf(S.d).getDate()}.${dateOf(S.d).getMonth()+1}, לא בכל שבוע</label><button class="main" data-x="saveact">שמירה</button>${S.id?'<button class="btn" data-x="delact">מחיקת הפעילות מהתוכנית</button>':''}`;
- if(S.t==='set'){const R=remind,MIN=[0,10,15,30,45,60,120],
+ if(S.t==='set'){setTimeout(loadMembers,0);const R=remind,MIN=[0,10,15,30,45,60,120],
   o=(k,z)=>{const[g,f]=k.split('.'),v=R[g][f];return `<select id="r-${g}-${f}" data-r="${k}">${[...new Set([...MIN,v])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===v?'selected':''}>${n?n+' דקות':z}</option>`).join('')}</select>`},
   tg=(k,t)=>{const[g,f]=k.split('.');return `<label class="rw" for="r-${g}-${f}">${t}<input type="checkbox" id="r-${g}-${f}" data-r="${k}" ${R[g][f]?'checked':''}></label>`},
   dd=(g,l)=>`<div class="dd" role="group" aria-label="ימים">${SHORT.map((n,i)=>`<button data-dg="${g}" data-dv="${i}" aria-label="${NAMES[i]}" aria-pressed="${l.includes(i)}">${n}</button>`).join('')}</div>`,
   any=g=>R[g].start||R[g].mark,none=(g)=>R[g].days.length?'':'<p class="note" style="margin:0">לא נבחר אף יום, ולכן לא תישלח תזכורת.</p>',
   sec=(k,t,h)=>`<details data-k="${k}" ${S.sec===k?'open':''}><summary>${t}${svg('M6 9l6 6 6-6')}</summary><div class="sec">${h}</div></details>`,
   seg=(k,l)=>`<div class="seg" role="group">${l.map(([v,t])=>`<button data-lk="${k}" data-lv="${v}" aria-pressed="${(look[k]||'')===v}">${t}</button>`).join('')}</div>`;
-  $('sh').innerHTML=head('הגדרות')+'<div>'+sec('manage','ניהול',menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><div><button class="btn" data-x="ren" data-c="${esc(m.code)}">שינוי שם</button><button class="btn" data-x="leave" data-c="${esc(m.code)}">הסרה</button></div></div>`).join('')+`<button class="main" data-x="new">תפריט חדש</button><p>מחוברים בתור <bdi>${esc(user?.email||'')}</bdi></p><button class="btn" data-x="out">יציאה מהחשבון</button><p class="note">גרסה ${VER}</p>`)
-  +(code?sec('meals','ארוחות',mealSec(dd)):'')+sec('share','שיתוף',`<p>לכל תפריט יש קישור הזמנה משלו. מי שמצטרף רואה את התזונה ואת הפעילות בתפריט הזה בלבד, ויכול לערוך ולסמן.</p>`+menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><p>${m.people>1?m.people+' אנשים מחוברים':'רק החשבון הזה מחובר'}</p><div><button class="btn" data-x="share" data-c="${esc(m.code)}">העתקת קישור הזמנה</button></div></div>`).join(''))
+  $('sh').innerHTML=head('הגדרות')+'<div>'+sec('manage','ניהול',menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><div>${m.role==='marker'?'':`<button class="btn" data-x="ren" data-c="${esc(m.code)}">שינוי שם</button>`}<button class="btn" data-x="leave" data-c="${esc(m.code)}">הסרה</button></div></div>`).join('')+`<button class="main" data-x="new">תפריט חדש</button><p>מחוברים בתור <bdi>${esc(user?.email||'')}</bdi></p><button class="btn" data-x="out">יציאה מהחשבון</button><p class="note">גרסה ${VER}</p>`)
+  +(code&&canEdit()?sec('meals','ארוחות',mealSec(dd)):'')+sec('share','שיתוף',`<p>מי שמצטרף מקישור הזמנה נכנס כמסמן: רואה ומסמן, בלי לערוך. הבעלים יכול לקדם לעורך, להוריד למסמן או להסיר חבר.</p>`+menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><p>${m.people>1?m.people+' אנשים מחוברים':'רק החשבון הזה מחובר'} · התפקיד שלך: ${ROLE_T[m.role]||'עורך'}</p><div>${m.invite?`<button class="btn" data-x="share" data-c="${esc(m.code)}">העתקת קישור הזמנה</button>`:''}${m.role==='owner'?`<button class="btn" data-x="rotate" data-c="${esc(m.code)}">קישור הזמנה חדש</button>`:''}</div>${m.code===code?'<div id="members"><p class="note">טוען חברים…</p></div>':''}</div>`).join(''))
   +sec('look','עיצוב',`<b>מצב תצוגה</b>${seg('theme',[['','אוטומטי'],['light','בהיר'],['dark','כהה']])}<b>צבע</b><div class="chips">${[['','עגבנייה','#cf2f1e'],['plum','שזיף','#6a2347'],['sea','ים','#0c5f7a'],['forest','יער','#2b6a3b']].map(([v,t,c])=>`<button data-lk="color" data-lv="${v}" aria-pressed="${(look.color||'')===v}"><span class="sw" style="background:${c}"></span>${t}</button>`).join('')}</div><b>גודל טקסט</b>${seg('big',[['','רגיל'],['1','גדול']])}<p class="note">העיצוב נשמר במכשיר הזה בלבד.</p>`)
   +sec('remind','תזכורות',`<label class="rw" for="pon">תזכורות במכשיר הזה<input type="checkbox" id="pon" ${push.on?'checked':''} ${push.busy?'disabled':''}></label>${S.msg?`<p role="alert"><b>${esc(S.msg)}</b></p>`:''}`+(push.on&&code?`${menus.length>1?`<p class="note" style="margin:0">ההגדרות הבאות הן לתפריט "${esc(nameOf(code))}". לכל תפריט הגדרות משלו.</p>`:''}
    <div class="grp"><h3>ארוחות</h3>${tg('meal.start','תזכורת לארוחה')}${R.meal.start?`<label for="r-meal-before">כמה זמן לפני הארוחה${o('meal.before','בשעת הארוחה')}</label>`:''}${tg('meal.mark','תזכורת לסמן אחרי הארוחה')}${R.meal.mark?`<label for="r-meal-after">כמה זמן אחרי שעת הארוחה${o('meal.after','מיד')}</label>`:''}
@@ -378,7 +386,10 @@ $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
  if(x==='saveact'){const s=S,n=s.name.trim();if(!n)return $('an').focus();if(!s.time)return $('at').focus();const t=iso(dateOf(cur));close();
   commit(['a'+cur],()=>{const a=acts[cur];tidy(a);a.skip=a.skip.filter(x=>x!==t);const o={id:s.id||'n'+Date.now(),name:n,time:s.time,min:s.min};if(s.once)o.once=t;const i=a.items.findIndex(x=>x.id===s.id);if(i<0)a.items.push(o);else a.items[i]=o},s.id?'הפעילות עודכנה':'נוספה פעילות');return}
  if(x==='delact'){const id=S.id;close();commit(['a'+cur],()=>{acts[cur].items=acts[cur].items.filter(x=>x.id!==id)},'הפעילות נמחקה מהתוכנית');return}
- if(x==='share'){const u=location.origin+location.pathname+'#'+c,n=nameOf(c);close();navigator.clipboard.writeText(u).then(()=>toast('הועתק קישור ההזמנה של '+n,false),()=>toast('ההעתקה לא הצליחה',false))}
+ if(x==='share'){const inv=menus.find(m=>m.code===c)?.invite||c;const u=location.origin+location.pathname+'#'+inv,n=nameOf(c);close();navigator.clipboard.writeText(u).then(()=>toast('הועתק קישור ההזמנה של '+n,false),()=>toast('ההעתקה לא הצליחה',false))}
+ if(x==='rotate'){b.disabled=true;rpc('wm_invite_rotate',{p_code:c}).then(inv=>{const m=menus.find(m=>m.code===c);if(m)m.invite=inv;toast('נוצר קישור הזמנה חדש. הקישור הישן לא עובד יותר.',false);redo()},()=>{b.disabled=false;toast('הפעולה לא הצליחה.',false)});return}
+ if(x==='role'||x==='kick'){b.disabled=true;const fn=x==='role'?'wm_set_role':'wm_remove_member';const args=x==='role'?{p_code:code,p_user:b.dataset.u,p_role:b.dataset.r}:{p_code:code,p_user:b.dataset.u};
+  rpc(fn,args).then(()=>{toast(x==='role'?'התפקיד עודכן':'החבר הוסר',false);pull();redo()},()=>{b.disabled=false;toast('הפעולה לא הצליחה.',false)});return}
  if(x==='new')return open({t:'new',name:'',from:false});
  if(x==='ren')return open({t:'ren',c,name:nameOf(c)});
  if(x==='leave')return open({t:'leave',c});
@@ -386,7 +397,7 @@ $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
   b.disabled=true;(async()=>{try{
    if(x==='rename'){await rpc('wm_rename',{p_code:s.c,p_name:n});const m=menus.find(m=>m.code===s.c);if(m)m.name=n;gen++;close();chips();cache();toast('השם נשמר',false)}
    else{if(!await idle()){b.disabled=false;return}
-    if(x==='create'){const c=await rpc('wm_create',{p_name:n,p_from:s.from?code:null});menus.push({code:c,name:n,people:1});close();await go(c);toast('התפריט נוצר. קישור ההזמנה נמצא בהגדרות, תחת שיתוף.',false)}
+    if(x==='create'){const c=await rpc('wm_create',{p_name:n,p_from:s.from?code:null});menus.push({code:c,name:n,people:1,role:'owner'});close();await go(c);toast('התפריט נוצר. קישור ההזמנה נמצא בהגדרות, תחת שיתוף.',false)}
     else{await rpc('wm_leave',{p_code:s.c});menus=menus.filter(m=>m.code!==s.c);close();if(want===s.c)await go(menus[0]?.code||'');else{gen++;chips()}toast('התפריט הוסר',false)}}
   }catch(e){b.disabled=false;toast('הפעולה לא הצליחה. כדאי לנסות שוב.',false)}})();return}
  if(x==='out'){close();(push.on?Promise.race([pushOff().catch(()=>{}),new Promise(f=>setTimeout(f,4000))]):Promise.resolve()).then(()=>sb.auth.signOut({scope:'local'}).finally(()=>{del('weekly-menu-auth');leave()}))}
