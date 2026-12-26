@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>התפריט השבועי</title>
-<meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
+<meta name="claude:search" content="תפריט שבועי אינטראקטיבי בעברית: לוח ארוחות לכל יום בשבוע. לשונית נפרדת לפעילות גופנית עם תוכנית אימונים ותזכורות. נכנסים עם חשבון Google, מסמנים מה נאכל, עוברים בין כמה תפריטים עם שם משלהם, בוחרים יום, מחליפים, מוסיפים ומוחקים פריטים, משנים שעות ומעתיקים ימים. Weekly meal planner in Hebrew, with a tomato-red header, day tabs and small food drawings.">
 <meta name="theme-color" content="#cf2f1e">
 <meta name="robots" content="noindex">
 <meta name="apple-mobile-web-app-title" content="התפריט">
@@ -24,7 +24,12 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;min-height:44px;bo
 .btn{background:var(--pale);color:var(--link);font-weight:700}.main{background:var(--red);color:#fff;font-weight:700}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+[data-color=plum]{--red:light-dark(#6a2347,#5a1e3d);--link:light-dark(#7d2453,#f0a3c6);--pale:light-dark(#f9edf3,#3a1a2c)}
+[data-color=sea]{--red:light-dark(#0c5f7a,#0b4d63);--link:light-dark(#0a5a74,#86d3ea);--pale:light-dark(#e6f4f8,#14303a);--bg:light-dark(#fff,#0e1f26);--line:light-dark(#cfe3ea,#28434e);--soft:light-dark(#486570,#a9c4ce)}
+[data-color=forest]{--red:light-dark(#2b6a3b,#22542f);--link:light-dark(#256035,#97d6a5);--pale:light-dark(#eaf5ec,#1b3322);--bg:light-dark(#fff,#111f15);--line:light-dark(#d2e5d6,#2b4632);--soft:light-dark(#4c6853,#aac7b1)}
+[data-big] main,[data-big] #sh{zoom:1.15}
 </style>
+<script>try{const d=JSON.parse(localStorage.getItem('wm-look')||'{}'),h=document.documentElement;if(d.theme)h.dataset.theme=d.theme;if(d.color)h.dataset.color=d.color;if(d.big)h.dataset.big=1}catch(e){}</script>
 </head>
 <body>
 <style>
@@ -40,13 +45,24 @@ header h1{font-size:34px}.hd{display:flex;align-items:center;justify-content:spa
 #tabs .now i{background:var(--lemon)}#tabs .now[aria-pressed=true] i{background:var(--red)}
 </style>
 <header><div class="w">
-<div class="hd"><h1>התפריט השבועי</h1><button id="acc" hidden>ניהול</button></div>
+<div class="hd"><h1>התפריט השבועי</h1><button id="acc" hidden>הגדרות</button></div>
 <p id="status" role="status">טוען את התפריט השמור…</p>
 <div id="menus" role="group" aria-label="התפריטים שלי" hidden></div>
 <nav id="tabs" aria-label="ימי השבוע"></nav>
 </div></header>
 <style>
-main{padding-block:22px 110px}
+main{padding-block:22px 170px}
+#nav{position:fixed;z-index:2;inset-inline:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px)}
+#nav div{display:grid;grid-template-columns:1fr 1fr;max-width:760px;margin:auto}
+#nav button{display:grid;justify-items:center;gap:2px;padding:9px 0 8px;font-weight:600;color:var(--soft);border-radius:0;line-height:1.2}
+#nav svg{width:26px;height:26px}#nav [aria-pressed=true]{color:var(--link);font-weight:700;box-shadow:inset 0 4px var(--link)}
+.seg{display:grid;grid-template-columns:repeat(auto-fit,minmax(0,1fr));grid-auto-flow:column;gap:4px;background:var(--pale);border-radius:14px;padding:4px}
+.seg button{border-radius:11px;padding:6px 4px;font-weight:600}.seg [aria-pressed=true]{background:var(--red);color:#fff;font-weight:700}
+.note{color:var(--soft);margin:10px 0 0}.wk{color:var(--link);font-weight:700;padding-inline:0}
+.act{display:flex;align-items:center;gap:6px;padding-block:14px;border-bottom:1px solid var(--line)}
+.act .bd{flex:1;display:flex;align-items:center;gap:12px;text-align:start;padding:0}.act .art{width:54px;height:54px;flex:none}
+.act h3{font-size:20px;overflow-wrap:anywhere}.act small{display:block;font-size:15px;color:var(--soft)}.act time{background:var(--lemon);color:#2b1218;font-weight:700;border-radius:9px;padding:3px 10px;flex:none}
+.act.on h3{color:var(--soft)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}.top h2{font-size:28px}
 .meal{padding-block:16px;border-bottom:1px solid var(--line)}
 .meal .art{width:54px;height:54px;flex:none}
@@ -62,10 +78,11 @@ main{padding-block:22px 110px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
 .day{display:block;width:100%;text-align:start;padding:14px 0;border-bottom:1px solid var(--line);border-radius:0}
 .day h3{font-size:20px;margin-bottom:6px}.day p{margin:0 0 4px}.day b{color:var(--link)}
-#toast{position:fixed;inset-inline:16px;bottom:18px;max-width:440px;margin:auto;background:#2b1218;color:#fff;border-radius:16px;padding:6px 18px;display:flex;align-items:center;justify-content:space-between;border:1px solid #6b4450}
+#toast{position:fixed;z-index:3;inset-inline:16px;bottom:calc(84px + env(safe-area-inset-bottom,0px));max-width:440px;margin:auto;background:#2b1218;color:#fff;border-radius:16px;padding:6px 18px;display:flex;align-items:center;justify-content:space-between;border:1px solid #6b4450}
 #toast button{color:var(--lemon);font-weight:700}
 </style>
 <main class="w" id="view"></main>
+<nav id="nav" aria-label="ראשי" hidden><div><button data-v="food"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18c0 5-3.5 8-9 8s-9-3-9-8zM9 8c-1.5-2 1.5-3 0-5M14 8c-1.5-2 1.5-3 0-5"/></svg>תזונה</button><button data-v="act"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12h8M6 7v10M18 7v10M3 9.5v5M21 9.5v5"/></svg>פעילות גופנית</button></div></nav>
 <div id="toast" role="status" hidden><span></span><button id="undo">ביטול</button></div>
 <style>
 dialog{border:0;padding:0;background:var(--bg);color:var(--ink);width:min(560px,100%);max-width:100%;max-height:88dvh;margin:auto auto 0;border-radius:24px 24px 0 0;overflow:auto}
@@ -78,6 +95,11 @@ dialog::backdrop{background:#2b1218aa}
 .chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{border:2px solid var(--line);padding:4px 12px}
 .chips [aria-pressed=true]{background:var(--lemon);border-color:var(--lemon);color:#2b1218;font-weight:700}
 .opts{display:grid}.opts button{text-align:start;border-bottom:1px solid var(--line);border-radius:0;padding-inline:4px}
+details{border-bottom:1px solid var(--line)}summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;font:600 20px Fredoka,Assistant,sans-serif;cursor:pointer;list-style:none}summary::-webkit-details-marker{display:none}
+summary .ic{transition:transform .15s}details[open] summary .ic{transform:rotate(180deg)}.sec{display:grid;gap:14px;padding-bottom:20px}.sec p{margin:0}.sec .btn{justify-self:start}
+.sw{width:26px;height:26px;border-radius:50%;display:inline-block;vertical-align:middle;margin-inline-end:8px;border:2px solid #fff}
+.sh .rw{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;font-weight:600}.rw input{width:26px!important;height:26px!important;min-height:0!important;accent-color:var(--red)}
+.sh select{font:inherit;color:inherit;background:var(--bg);border:2px solid var(--line);border-radius:12px;min-height:48px;padding:6px 12px;width:100%}
 .mn{border-bottom:1px solid var(--line);padding-bottom:14px;display:grid;gap:8px}.mn h3{font-size:20px}.mn p{margin:0;color:var(--soft)}.mn div{display:flex;flex-wrap:wrap;gap:8px}
 </style>
 <dialog id="dlg" aria-labelledby="dt"><div class="sh" id="sh"></div></dialog>
@@ -113,7 +135,9 @@ s:'<circle cx="36" cy="36" r="35" fill="#ffc4b5"/><path d="M36 26c-6-5-19-3-19 1
 a:'<circle cx="36" cy="36" r="35" fill="#a9d6c4"/><path d="M14 48h44v5a4 4 0 0 1-4 4H18a4 4 0 0 1-4-4z" fill="#c9812f"/><path d="M12 44q6-6 12 0t12 0 12 0 12 0v5H12z" fill="#5aa845"/><path d="M14 38h44v6H14z" fill="#cf2f1e"/><path d="M13 33h46l-9 9-7-5H13z" fill="#ffd447"/><path d="M13 33c0-12 10-18 23-18s23 6 23 18z" fill="#e5a04c"/><path d="M26 23l3-2m7 3l3-1m6 5l3 0" stroke="#fff3d6" stroke-width="2.5" stroke-linecap="round"/>',
 e:'<circle cx="36" cy="36" r="35" fill="#6a2347"/><path d="M28 22c-4-5 4-7 0-12m11 12c-4-5 4-7 0-12" stroke="#e9c3d3" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M11 34h50c0 14-9 24-25 24S11 48 11 34z" fill="#fff"/><path d="M50 34h11c0 14-9 24-25 24 10-3 14-12 14-24z" fill="#dccbd2"/><ellipse cx="36" cy="34" rx="25" ry="7" fill="#fff"/><ellipse cx="36" cy="34" rx="21" ry="5" fill="#f58a1f"/><circle cx="29" cy="33" r="2" fill="#4d9a3b"/><circle cx="41" cy="35" r="2" fill="#4d9a3b"/>'};
 const now=()=>new Date().getDay(),today=now();
-const dateOf=d=>{const x=new Date();x.setDate(x.getDate()-x.getDay()+d);return x},iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+let view='food',wk=0;
+const dateOf=d=>{const x=new Date();x.setDate(x.getDate()-x.getDay()+d+7*wk);return x},iso=x=>`${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
+const future=d=>iso(dateOf(d))>iso(new Date());
 const key=(d,m,x)=>iso(dateOf(d))+'|'+m+'|'+x;
 const KEY='sb_publishable_Of5qMA4Ah3-RIlVs0O9waQ_jzs9fY_z';
 // מפתח שמירה נפרד: יציאה כאן לא מנתקת אפליקציות אחרות באותה כתובת
@@ -123,24 +147,29 @@ const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorag
 const codeOf=s=>(String(s).match(/[0-9a-f]{20}/)||[])[0];
 const del=k=>{try{localStorage.removeItem(k)}catch(e){}};
 let code=null,want=ls('wm-cur'),menus=[],user=null,gen=0,pulling=0,marks=new Set(),mq=Promise.resolve(),mp=0;
+const noAct=()=>({items:[],skip:[]}),REM={start_on:true,before:30,mark_on:true,after:30};
+let acts=NAMES.map(noAct),remind=null,look={},push={on:false,busy:false};
+try{look=JSON.parse(ls('wm-look')||'{}')}catch(e){}
+// מפתחות שמירה: 0-6 תפריט, a0-a6 פעילות
+const isA=d=>String(d)[0]==='a',get=d=>isA(d)?acts[+d.slice(1)]:days[d],set=(d,v)=>{if(isA(d))acts[+d.slice(1)]=v;else days[d]=v};
 let days=NAMES.map((_,i)=>tmpl(i)),cur=today,ready=false,undoS=[],tt=0,S=null;
 const busy={},dirty={},bad={};
-const status=(t,retry)=>{$('status').textContent=t;if(retry){const b=document.createElement('button');b.textContent='ניסיון נוסף';b.onclick=()=>Object.keys(bad).forEach(d=>save(+d));$('status').append(b)}};
+const status=(t,retry)=>{$('status').textContent=t;if(retry){const b=document.createElement('button');b.textContent='ניסיון נוסף';b.onclick=()=>Object.keys(bad).forEach(d=>save(d));$('status').append(b)}};
 
 async function save(d){
  const c=code;
  dirty[d]=1;gen++;if(busy[d])return;busy[d]=1;
  while(dirty[d]){dirty[d]=0;
-  try{await rpc('wm_put_day',{p_code:c,p_day:+d,p_data:days[d]});delete bad[d];cache()}
+  try{await(isA(d)?rpc('wm_put_act',{p_code:c,p_day:+d.slice(1),p_data:get(d)}):rpc('wm_put_day',{p_code:c,p_day:+d,p_data:days[d]}));delete bad[d];cache()}
   catch(e){bad[d]=1}}
  busy[d]=0;
  if(Object.keys(bad).length)status('השינוי האחרון לא נשמר.',true);else status('כל השינויים נשמרו');
 }
 function commit(ds,fn,msg){if(!ready)return;
- undoS.push(ds.map(d=>[d,copy(days[d])]));if(undoS.length>30)undoS.shift();
+ undoS.push(ds.map(d=>[d,copy(get(d))]));if(undoS.length>30)undoS.shift();
  fn();ds.forEach(save);render();toast(msg,true)}
 function toast(m,u){const t=$('toast');t.firstChild.textContent=m;$('undo').hidden=!u;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,6000)}
-$('undo').onclick=()=>{const u=undoS.pop();if(!u)return;u.forEach(([d,v])=>{days[d]=v;save(d)});render();toast('השינוי בוטל',false)};
+$('undo').onclick=()=>{const u=undoS.pop();if(!u)return;u.forEach(([d,v])=>{set(d,v);save(d)});render();toast('השינוי בוטל',false)};
 
 function mark(d,m,x,on){const k=key(d,m,x),date=iso(dateOf(d)),c=code;on?marks.add(k):marks.delete(k);gen++;mp++;
  mq=mq.then(()=>rpc('wm_put_mark',{p_code:c,p_date:date,p_meal:m,p_item:x,p_on:on})).then(()=>{cache()},()=>{on?marks.delete(k):marks.add(k);render();toast('הסימון לא נשמר. כדאי לנסות שוב.',false)}).finally(()=>mp--)}
@@ -156,22 +185,46 @@ const pending=()=>mp>0||Object.values(busy).some(Boolean);
 async function idle(){for(let i=0;i<130&&pending();i++)await new Promise(f=>setTimeout(f,100));
  if(pending()||Object.keys(bad).length){toast('יש שינוי שעוד לא נשמר. כדאי לנסות שוב כשיש חיבור.',false);return false}return true}
 async function go(c){if(!await idle())return false;
- want=c;ls('wm-cur',c);code=null;ready=false;gen++;undoS=[];marks=new Set();$('toast').hidden=true;$('tabs').hidden=true;$('view').innerHTML='';status('טוען את התפריט…');chips();pull();return true}
+ want=c;ls('wm-cur',c);code=null;ready=false;gen++;undoS=[];marks=new Set();remind=null;$('toast').hidden=true;$('tabs').hidden=true;$('nav').hidden=true;$('view').innerHTML='';status('טוען את התפריט…');chips();pull();return true}
 function render(){
  if(!code)return;
  $('tabs').innerHTML=SHORT.map((n,i)=>`<button data-d="${i}" class="${i===now()?'now':''}" aria-label="יום ${NAMES[i]}${i===now()?', היום':''}" aria-pressed="${cur===i}">${n}<i></i></button>`).join('')+`<button data-d="7" aria-pressed="${cur===7}">הכול<i></i></button>`;
  const dis=ready?'':'disabled';
+ $('nav').hidden=false;document.querySelectorAll('#nav button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===view));
+ if(view==='act')return renderAct(dis);
  $('view').innerHTML=cur===7?`<div class="top"><h2>כל השבוע</h2></div>`+days.map((_,d)=>`<button class="day" data-d="${d}"><h3>יום ${NAMES[d]}</h3>${sorted(d).map(m=>`<p><b>${esc(m.time)}</b> ${m.items.map(esc).join(', ')||'עדיין ריק'}</p>`).join('')}</button>`).join('')
  :`<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dateOf(cur).getDate()}.${dateOf(cur).getMonth()+1}</span></h2><button class="btn" data-a="newmeal" ${dis}>הוספת ארוחה</button></div>`+
  (sorted(cur).map(m=>`<section class="meal"><button class="mh" data-a="meal" data-m="${esc(m.id)}" ${dis} aria-label="עריכת ${esc(m.name)}, ${esc(m.time)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${ART[m.kind]||ART.s}</svg><h3>${esc(m.name)}</h3><time>${esc(m.time)}</time></button>
- ${m.items.map((x,i)=>{const on=marks.has(key(cur,m.id,x));return `<div class="it ${on?'on':''}">${cur>now()?'':`<button class="ck1" data-a="eat" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-pressed="${on}" aria-label="אכלתי: ${esc(x)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="t" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis}>${esc(x)}</button><button class="r" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="עריכת ${esc(x)}">${svg('M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3')}</button><button class="r" data-a="swap" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="החלפה מהירה של ${esc(x)}">${svg('M4 9h15l-4-4M20 15H5l4 4')}</button></div>`}).join('')}
+ ${m.items.map((x,i)=>{const on=marks.has(key(cur,m.id,x));return `<div class="it ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="eat" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-pressed="${on}" aria-label="אכלתי: ${esc(x)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="t" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis}>${esc(x)}</button><button class="r" data-a="item" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="עריכת ${esc(x)}">${svg('M4 20l1-4L16.5 4.5l3 3L8 19zM14 7l3 3')}</button><button class="r" data-a="swap" data-m="${esc(m.id)}" data-i="${i}" ${dis} aria-label="החלפה מהירה של ${esc(x)}">${svg('M4 9h15l-4-4M20 15H5l4 4')}</button></div>`}).join('')}
  <button class="add" data-a="add" data-m="${esc(m.id)}" ${dis}>הוספת פריט</button></section>`).join('')||'<p>אין ארוחות ביום הזה. אפשר להוסיף ארוחה או לשחזר את התפריט המקורי.</p>')+
  `<div class="acts"><button class="btn" data-a="copyday" ${dis}>העתקה ליום אחר</button><button class="btn" data-a="text">העתקה כטקסט</button><button class="btn" data-a="reset" ${dis}>שחזור היום המקורי</button></div>`;
 }
+const SHOE='<circle cx="36" cy="36" r="35" fill="#8fd0e6"/><path d="M12 28c5 3 9 2 13-3l5-5 14 13c4 4 9 5 14 6 4 1 5 4 5 9H11c-2-7-2-14 1-20z" fill="#fff"/><path d="M12 28c5 3 9 2 13-3l3-3 5 5c-6 8-13 11-22 11 0-4 0-7 1-10z" fill="#f58a1f"/><path d="M10 47h53v3c0 3-2 5-5 5H16c-4 0-6-3-6-8z" fill="#cf2f1e"/><path d="M35 31l5-4M39 35l5-4M43 38l5-3" stroke="#2b1218" stroke-width="2.5" stroke-linecap="round"/>';
+const ABANK={'בחוץ':['הליכה','ריצה קלה','רכיבה על אופניים','טיול עם הכלב','משחק בפארק'],'בבית':['ריקוד','אימון כוח קליל בבית','קפיצה בחבל','פילאטיס','יוגה ומתיחות'],'משחקי כדור':['כדורסל','כדורגל','כדורעף','טניס','טניס שולחן'],'חוג או מועדון':['שחייה','חוג ריקוד','אמנויות לחימה','טיפוס','התעמלות','חדר כושר']};
+const skipped=d=>acts[d].skip.includes(iso(dateOf(d)));
+const plan=d=>acts[d].items.filter(x=>!x.once||x.once===iso(dateOf(d))).sort((a,b)=>a.time.localeCompare(b.time));
+const todays=d=>skipped(d)?[]:plan(d);
+function tidy(a){const o=new Date();o.setDate(o.getDate()-8);const m=iso(o);a.items=a.items.filter(x=>!x.once||x.once>=m);a.skip=a.skip.filter(x=>x>=m)}
+function renderAct(dis){const dt=d=>`${dateOf(d).getDate()}.${dateOf(d).getMonth()+1}`,wkb=`<button class="wk" data-a="week">${wk?'חזרה לשבוע הזה':'לשבוע הבא'}</button>`;
+ if(cur===7){$('view').innerHTML=`<div class="top"><h2>תוכנית האימונים</h2></div>${wkb}`+NAMES.map((n,d)=>{const l=todays(d);return `<button class="day" data-d="${d}"><h3>יום ${n} <span class="date">${dt(d)}</span></h3>${l.map(x=>`<p><b>${esc(x.time)}</b> ${esc(x.name)}, ${x.min} דקות${marks.has(key(d,'act',x.id))?' ✓':''}</p>`).join('')||'<p class="date">אין פעילות</p>'}</button>`}).join('');return}
+ const l=todays(cur),off=!l.length;
+ $('view').innerHTML=`<div class="top"><h2>יום ${NAMES[cur]} <span class="date">${dt(cur)}</span></h2>${wkb}</div>
+ <div class="seg" role="group" aria-label="פעילות ביום הזה"><button data-a="aon" ${dis} aria-pressed="${!off}">יש פעילות</button><button data-a="aoff" ${dis} aria-pressed="${off}">אין פעילות</button></div>`+
+ (off?`<p class="note">${skipped(cur)&&plan(cur).length?`הפעילות בוטלה רק ב-${dt(cur)}. התוכנית הקבועה חוזרת בשבוע שאחריו.`:'יום בלי פעילות. אפשר ללחוץ על "יש פעילות" ולבחור.'}</p>`
+ :l.map(x=>{const on=marks.has(key(cur,'act',x.id));return `<section class="act ${on?'on':''}">${future(cur)?'':`<button class="ck1" data-a="did" data-m="${esc(x.id)}" ${dis} aria-pressed="${on}" aria-label="בוצע: ${esc(x.name)}"><i>${svg('M5 12.5l4.5 4.5L19 7.5')}</i></button>`}<button class="bd" data-a="aedit" data-m="${esc(x.id)}" ${dis} aria-label="עריכת ${esc(x.name)}"><svg class="art" viewBox="0 0 72 72" aria-hidden="true">${SHOE}</svg><span style="flex:1"><h3>${esc(x.name)}</h3><small>${x.min} דקות${x.once?', רק השבוע':''}</small></span><time>${esc(x.time)}</time></button></section>`}).join('')+`<button class="add" data-a="anew" ${dis}>הוספת פעילות</button>`)}
+const newAct=()=>open({t:'act',id:'',name:'',time:'17:30',min:30,once:false,g:'בחוץ'});
+$('nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;view=b.dataset.v;wk=0;ls('wm-view',view);render();scrollTo(0,0)};
+if(ls('wm-view')==='act')view='act';
 $('tabs').onclick=e=>{const b=e.target.closest('[data-d]');if(b){cur=+b.dataset.d;render()}};
 $('view').onclick=e=>{const b=e.target.closest('button');if(!b||b.disabled)return;
  if(b.dataset.d){cur=+b.dataset.d;render();scrollTo(0,0);return}
- const{a,m,i}=b.dataset,M=m&&meal(m);
+ const{a,m,i}=b.dataset,M=m&&view==='food'&&meal(m),A='a'+cur;
+ if(a==='week'){wk=wk?0:1;return render()}
+ if(a==='did'){mark(cur,'act',m,!marks.has(key(cur,'act',m)));return render()}
+ if(a==='anew')return newAct();
+ if(a==='aedit'){const x=acts[cur].items.find(x=>x.id===m);return open({t:'act',id:m,name:x.name,time:x.time,min:x.min,once:!!x.once,g:Object.keys(ABANK).find(g=>ABANK[g].includes(x.name))||'בחוץ'})}
+ if(a==='aoff'){if(todays(cur).length)commit([A],()=>{tidy(acts[cur]);acts[cur].skip.push(iso(dateOf(cur)))},'אין פעילות ב-'+dateOf(cur).getDate()+'.'+(dateOf(cur).getMonth()+1));return}
+ if(a==='aon'){if(todays(cur).length)return;if(skipped(cur)&&plan(cur).length)commit([A],()=>{const t=iso(dateOf(cur));acts[cur].skip=acts[cur].skip.filter(x=>x!==t)},'הפעילות חזרה');else newAct();return}
  if(a==='swap'){const x=M.items[i],o=BANK[groupOf(x,M.kind)].map(clean).filter(y=>!M.items.includes(y));if(o.length){const n=o[Math.floor(Math.random()*o.length)];commit([cur],()=>M.items[i]=n,'הוחלף: '+n)}}
  if(a==='eat'){const x=M.items[i];mark(cur,m,x,!marks.has(key(cur,m,x)));render()}
  if(a==='item')open({t:'pick',m,i:+i,g:groupOf(M.items[i],M.kind),v:M.items[i],easy:false});
@@ -187,6 +240,34 @@ function open(s){S=s;S.d=cur;sheet();if(!$('dlg').open)$('dlg').showModal()}
 const close=()=>$('dlg').close();
 $('dlg').addEventListener('close',()=>{S=null});
 $('dlg').addEventListener('click',e=>{if(e.target===$('dlg'))close()});
+function paint(){const h=document.documentElement;for(const[k,v]of[['theme',look.theme],['color',look.color],['big',look.big]])if(v)h.dataset[k]=v;else delete h.dataset[k];
+ document.querySelector('meta[name=theme-color]').content={plum:'#6a2347',sea:'#0c5f7a',forest:'#2b6a3b'}[look.color]||'#cf2f1e'}
+paint();
+// תזכורות
+const swr='serviceWorker'in navigator?navigator.serviceWorker.register('sw.js',{scope:'./'}).catch(()=>null):Promise.resolve(null);
+const subOf=async()=>{const g=await swr;return g?.pushManager?g.pushManager.getSubscription():null};
+const sendSub=x=>{const j=x.toJSON();return rpc('wm_save_sub',{p_endpoint:j.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth})};
+async function checkPush(){if(ls('wm-push')!==user?.id)return;const x=await subOf();push.on=!!x&&Notification.permission==='granted';if(push.on)sendSub(x).catch(()=>{});else del('wm-push')}
+async function pushOn(){
+ const g=await swr;
+ if(!g?.pushManager||!('Notification'in window))return/iPhone|iPad/.test(navigator.userAgent)?'באייפון צריך קודם להוסיף את האפליקציה למסך הבית, לפתוח אותה משם ולהפעיל שוב.':'הדפדפן הזה לא תומך בתזכורות.';
+ if(await Notification.requestPermission()!=='granted')return'התראות חסומות לאתר הזה. צריך לאשר אותן בהגדרות הדפדפן או הטלפון ולנסות שוב.';
+ const k=await rpc('wm_push_key',{});if(!k)throw 0;
+ await navigator.serviceWorker.ready;
+ const raw=Uint8Array.from(atob(k.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0)),mk=()=>g.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:raw});
+ let x;try{x=await mk()}catch(e){await(await g.pushManager.getSubscription())?.unsubscribe();x=await mk()}
+ await sendSub(x);push.on=true;ls('wm-push',user.id);if(!remind&&code)await setRemind({});return''}
+async function pushOff(){const x=await subOf();if(x){await rpc('wm_drop_sub',{p_endpoint:x.endpoint});await x.unsubscribe()}push.on=false;del('wm-push')}
+async function setRemind(o){const old=remind,c=code,n={...REM,...remind,...o};remind=n;gen++;
+ try{await rpc('wm_set_remind',{p_code:c,p_start:n.start_on,p_before:n.before,p_mark:n.mark_on,p_after:n.after})}catch(e){remind=old;throw e}}
+const redo=msg=>{if(S?.t==='set'){S.msg=msg||'';const y=$('dlg').scrollTop;sheet();$('dlg').scrollTop=y}};
+$('sh').addEventListener('change',async e=>{const t=e.target,on=t.checked,v=+t.value;let p;
+ if(t.id==='am'){S.min=v;return}
+ if(t.id==='pon'){push.busy=true;let m='';try{m=on?await pushOn():(await pushOff(),'')}catch(x){m='הפעולה לא הצליחה. כדאי לנסות שוב.'}push.busy=false;return redo(m)}
+ if(t.id==='rs')p={start_on:on};if(t.id==='rm')p={mark_on:on};if(t.id==='rb')p={before:v};if(t.id==='ra')p={after:v};
+ if(p){try{const w=setRemind(p);redo();await w}catch(x){redo('ההגדרה לא נשמרה. כדאי לנסות שוב.')}}});
+$('sh').addEventListener('toggle',e=>{const k=e.target.dataset?.k;if(k&&S?.t==='set'){if(e.target.open){S.sec=k;$('sh').querySelectorAll('details').forEach(d=>{if(d!==e.target)d.open=false})}else if(S.sec===k)S.sec=''}},true);
+navigator.serviceWorker?.addEventListener('message',e=>{const c=e.data?.act;if(c===undefined)return;view='act';wk=0;cur=now();if($('dlg').open)close();render();if(c&&c!==want&&menus.some(m=>m.code===c))go(c)});
 const nameOf=c=>menus.find(m=>m.code===c)?.name||'';
 const head=t=>`<div class="top"><h2 id="dt">${esc(t)}</h2><button class="btn" data-x="close">סגירה</button></div>`;
 function sheet(){
@@ -196,7 +277,20 @@ function sheet(){
   <label class="ck"><input type="checkbox" id="easy" ${S.easy?'checked':''}>רק דברים קלים לאכול, כשאין חשק</label><div class="opts" id="opts"></div>${S.i<0?'':'<button class="btn" data-x="del">מחיקת הפריט</button>'}`;opts()}
  if(S.t==='meal')$('sh').innerHTML=head(S.m?'עריכת ארוחה':'ארוחה חדשה')+`<label for="mn">שם<input id="mn" value="${esc(S.name)}" maxlength="40"></label><label for="mt">שעה<input id="mt" type="time" value="${esc(S.time)}"></label>
   <label class="ck"><input type="checkbox" id="ma" ${S.all?'checked':''}>${S.m?'לשנות את השעה בכל הימים':'להוסיף לכל הימים'}</label><button class="main" data-x="savemeal">שמירה</button>${S.m?'<button class="btn" data-x="delmeal">מחיקת הארוחה</button>':''}`;
- if(S.t==='acc')$('sh').innerHTML=head('התפריטים שלי')+menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><p>${m.people>1?m.people+' אנשים מחוברים':'רק החשבון הזה מחובר'}</p><div><button class="btn" data-x="share" data-c="${esc(m.code)}">קישור הזמנה</button><button class="btn" data-x="ren" data-c="${esc(m.code)}">שינוי שם</button><button class="btn" data-x="leave" data-c="${esc(m.code)}">הסרה</button></div></div>`).join('')+`<button class="main" data-x="new">תפריט חדש</button><p style="margin:0">לכל תפריט יש קישור הזמנה משלו. מי שמצטרף רואה רק את התפריט הזה, ויכול לערוך ולסמן בו.</p><p style="margin:0">מחוברים בתור <bdi>${esc(user?.email||'')}</bdi></p><button class="btn" data-x="out">יציאה מהחשבון</button>`;
+ if(S.t==='act')$('sh').innerHTML=head(S.id?'עריכת פעילות':'פעילות ליום '+NAMES[S.d])+`<label for="an">איזו פעילות?<input id="an" maxlength="80" autocomplete="off" placeholder="לבחור מהרשימה או לכתוב" value="${esc(S.name)}"></label>
+  <div class="chips">${Object.keys(ABANK).map(g=>`<button data-ag="${g}" aria-pressed="${g===S.g}">${g}</button>`).join('')}</div><div class="chips">${ABANK[S.g].map(x=>`<button data-an="${x}" aria-pressed="${x===S.name}">${x}</button>`).join('')}</div>
+  <label for="at">שעה<input id="at" type="time" value="${esc(S.time)}"></label><label for="am">משך<select id="am">${[...new Set([10,15,20,30,45,60,90,120,S.min])].sort((a,b)=>a-b).map(n=>`<option value="${n}" ${n===S.min?'selected':''}>${n} דקות</option>`).join('')}</select></label>
+  <label class="ck"><input type="checkbox" id="ao" ${S.once?'checked':''}>רק ל-${dateOf(S.d).getDate()}.${dateOf(S.d).getMonth()+1}, לא בכל שבוע</label><button class="main" data-x="saveact">שמירה</button>${S.id?'<button class="btn" data-x="delact">מחיקת הפעילות מהתוכנית</button>':''}`;
+ if(S.t==='set'){const R=remind||REM,o=(id,v,l)=>`<select id="${id}">${l.map(n=>`<option value="${n}" ${n===v?'selected':''}>${n?n+' דקות':'מיד'}</option>`).join('')}</select>`,
+  sec=(k,t,h)=>`<details data-k="${k}" ${S.sec===k?'open':''}><summary>${t}${svg('M6 9l6 6 6-6')}</summary><div class="sec">${h}</div></details>`,
+  seg=(k,l)=>`<div class="seg" role="group">${l.map(([v,t])=>`<button data-lk="${k}" data-lv="${v}" aria-pressed="${(look[k]||'')===v}">${t}</button>`).join('')}</div>`;
+  $('sh').innerHTML=head('הגדרות')+'<div>'+sec('manage','ניהול',menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><div><button class="btn" data-x="ren" data-c="${esc(m.code)}">שינוי שם</button><button class="btn" data-x="leave" data-c="${esc(m.code)}">הסרה</button></div></div>`).join('')+`<button class="main" data-x="new">תפריט חדש</button><p>מחוברים בתור <bdi>${esc(user?.email||'')}</bdi></p><button class="btn" data-x="out">יציאה מהחשבון</button>`)
+  +sec('share','שיתוף',`<p>לכל תפריט יש קישור הזמנה משלו. מי שמצטרף רואה את התזונה ואת הפעילות בתפריט הזה בלבד, ויכול לערוך ולסמן.</p>`+menus.map(m=>`<div class="mn"><h3>${esc(m.name)}</h3><p>${m.people>1?m.people+' אנשים מחוברים':'רק החשבון הזה מחובר'}</p><div><button class="btn" data-x="share" data-c="${esc(m.code)}">העתקת קישור הזמנה</button></div></div>`).join(''))
+  +sec('look','עיצוב',`<b>מצב תצוגה</b>${seg('theme',[['','אוטומטי'],['light','בהיר'],['dark','כהה']])}<b>צבע</b><div class="chips">${[['','עגבנייה','#cf2f1e'],['plum','שזיף','#6a2347'],['sea','ים','#0c5f7a'],['forest','יער','#2b6a3b']].map(([v,t,c])=>`<button data-lk="color" data-lv="${v}" aria-pressed="${(look.color||'')===v}"><span class="sw" style="background:${c}"></span>${t}</button>`).join('')}</div><b>גודל טקסט</b>${seg('big',[['','רגיל'],['1','גדול']])}<p class="note">העיצוב נשמר במכשיר הזה בלבד.</p>`)
+  +sec('remind','תזכורות',`<label class="rw" for="pon">תזכורות במכשיר הזה<input type="checkbox" id="pon" ${push.on?'checked':''} ${push.busy?'disabled':''}></label>${S.msg?`<p role="alert"><b>${esc(S.msg)}</b></p>`:''}`+(push.on&&code?`${menus.length>1?`<p class="note" style="margin:0">ההגדרות הבאות הן לתפריט "${esc(nameOf(code))}". לכל תפריט הגדרות משלו.</p>`:''}
+   <label class="rw" for="rs">תזכורת לפעילות<input type="checkbox" id="rs" ${R.start_on?'checked':''}></label>${R.start_on?`<label for="rb">כמה זמן לפני הפעילות${o('rb',R.before,[0,10,15,30,60,120])}</label>`:''}
+   <label class="rw" for="rm">תזכורת לסמן אחרי הפעילות<input type="checkbox" id="rm" ${R.mark_on?'checked':''}></label>${R.mark_on?`<label for="ra">כמה זמן אחרי סיום הפעילות${o('ra',R.after,[0,10,15,30,60,120])}</label>`:''}
+   <p class="note" style="margin:0">אם הפעילות כבר סומנה, התזכורת לא תישלח.</p><button class="btn" data-x="ptest">שליחת תזכורת ניסיון</button>`:'<p class="note" style="margin:0">התזכורות מגיעות גם כשהאפליקציה סגורה. מפעילים אותן בנפרד בכל מכשיר.</p>'))+'</div>'}
  if(S.t==='new')$('sh').innerHTML=head('תפריט חדש')+`<label for="nn">שם התפריט<input id="nn" maxlength="30" autocomplete="off" placeholder="למשל: אבא ונועה" value="${esc(S.name)}"></label>${code?`<label class="ck"><input type="checkbox" id="nf" ${S.from?'checked':''}>להתחיל מעותק של "${esc(nameOf(code))}"</label>`:''}<button class="main" data-x="create">יצירה</button>`;
  if(S.t==='ren')$('sh').innerHTML=head('שינוי שם')+`<label for="nn">שם התפריט<input id="nn" maxlength="30" autocomplete="off" value="${esc(S.name)}"></label><p style="margin:0">השם החדש יופיע אצל כל מי שמחובר לתפריט.</p><button class="main" data-x="rename">שמירה</button>`;
  if(S.t==='leave')$('sh').innerHTML=head('הסרת "'+nameOf(S.c)+'"')+`<p style="margin:0">${menus.find(m=>m.code===S.c)?.people>1?'התפריט יוסר מהחשבון הזה בלבד ויישאר אצל האחרים. אפשר לחזור אליו עם קישור הזמנה.':'אין אנשים אחרים בתפריט, ולכן הוא יימחק לגמרי ואי אפשר יהיה לשחזר אותו.'}</p><button class="main" data-x="doleave">הסרה</button><button class="btn" data-x="close">ביטול</button>`;
@@ -206,14 +300,21 @@ function opts(){const M=meal(S.m),t=S.v.trim(),q=t===M.items[S.i]?'':t,src=q?Obj
  const l=[...new Set(src.filter(x=>(!S.easy||x.endsWith('*'))&&clean(x).includes(q)).map(clean))].filter(x=>!M.items.includes(x));
  $('opts').innerHTML=l.map(x=>`<button data-o="${esc(x)}">${esc(x)}</button>`).join('')||'<p>אין הצעות מתאימות. אפשר לכתוב כל דבר בשדה למעלה.</p>';
  $('free').hidden=!q;$('free').textContent=S.i<0?'הוספת '+q:'שמירת השינוי'}
-function put(x){const{m,i}=S,M=meal(m);close();if(M&&M.items.includes(x)&&M.items[i]!==x)return toast('הפריט כבר נמצא בארוחה',false);if(M&&M.items[i]!==x)commit([cur],()=>{const o=M.items[i];if(i>=0&&cur<=now()&&marks.has(key(cur,m,o))){mark(cur,m,o,false);mark(cur,m,x,true)}if(i<0)M.items.push(x);else M.items[i]=x},i<0?'נוסף: '+x:'הוחלף: '+x)}
-$('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='q'){S.v=t.value;opts()}if(t.id==='easy'){S.easy=t.checked;opts()}if(t.id==='nn')S.name=t.value;if(t.id==='nf')S.from=t.checked;if(t.id==='mn')S.name=t.value;if(t.id==='mt')S.time=t.value;if(t.id==='ma')S.all=t.checked});
+function put(x){const{m,i}=S,M=meal(m);close();if(M&&M.items.includes(x)&&M.items[i]!==x)return toast('הפריט כבר נמצא בארוחה',false);if(M&&M.items[i]!==x)commit([cur],()=>{const o=M.items[i];if(i>=0&&!future(cur)&&marks.has(key(cur,m,o))){mark(cur,m,o,false);mark(cur,m,x,true)}if(i<0)M.items.push(x);else M.items[i]=x},i<0?'נוסף: '+x:'הוחלף: '+x)}
+$('sh').addEventListener('input',e=>{const t=e.target;if(t.id==='an'){S.name=t.value;$('sh').querySelectorAll('[data-an]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.an===S.name))}if(t.id==='at')S.time=t.value;if(t.id==='ao')S.once=t.checked;if(t.id==='q'){S.v=t.value;opts()}if(t.id==='easy'){S.easy=t.checked;opts()}if(t.id==='nn')S.name=t.value;if(t.id==='nf')S.from=t.checked;if(t.id==='mn')S.name=t.value;if(t.id==='mt')S.time=t.value;if(t.id==='ma')S.all=t.checked});
 $('sh').addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='nn'){e.preventDefault();$('sh').querySelector('.main').click()}if(e.key==='Enter'&&e.target.id==='q'&&S.v.trim()){e.preventDefault();put(S.v.trim())}});
 $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.dataset.x;
  if(b.dataset.o)return put(b.dataset.o);
  if(b.dataset.g){S.g=b.dataset.g;S.v=S.i<0?'':meal(S.m).items[S.i];return sheet()}
  if(b.dataset.to){const n=+b.dataset.to;S.to=S.to.includes(n)?S.to.filter(y=>y!==n):[...S.to,n];return sheet()}
  const c=b.dataset.c;
+ if(b.dataset.ag){S.g=b.dataset.ag;return sheet()}
+ if(b.dataset.an){S.name=b.dataset.an;return sheet()}
+ if(b.dataset.lk){look[b.dataset.lk]=b.dataset.lv;ls('wm-look',JSON.stringify(look));paint();return redo()}
+ if(x==='ptest'){b.disabled=true;rpc('wm_push_test',{p_code:code}).then(()=>redo('נשלחה. היא אמורה להגיע תוך כמה שניות.'),()=>redo('השליחה לא הצליחה. כדאי לנסות שוב.'));return}
+ if(x==='saveact'){const s=S,n=s.name.trim();if(!n)return $('an').focus();if(!s.time)return $('at').focus();const t=iso(dateOf(cur));close();
+  commit(['a'+cur],()=>{const a=acts[cur];tidy(a);a.skip=a.skip.filter(x=>x!==t);const o={id:s.id||'n'+Date.now(),name:n,time:s.time,min:s.min};if(s.once)o.once=t;const i=a.items.findIndex(x=>x.id===s.id);if(i<0)a.items.push(o);else a.items[i]=o},s.id?'הפעילות עודכנה':'נוספה פעילות');return}
+ if(x==='delact'){const id=S.id;close();commit(['a'+cur],()=>{acts[cur].items=acts[cur].items.filter(x=>x.id!==id)},'הפעילות נמחקה מהתוכנית');return}
  if(x==='share'){const u=location.origin+location.pathname+'#'+c,n=nameOf(c);close();navigator.clipboard.writeText(u).then(()=>toast('הועתק קישור ההזמנה של '+n,false),()=>toast('ההעתקה לא הצליחה',false))}
  if(x==='new')return open({t:'new',name:'',from:false});
  if(x==='ren')return open({t:'ren',c,name:nameOf(c)});
@@ -222,10 +323,10 @@ $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
   b.disabled=true;(async()=>{try{
    if(x==='rename'){await rpc('wm_rename',{p_code:s.c,p_name:n});const m=menus.find(m=>m.code===s.c);if(m)m.name=n;gen++;close();chips();cache();toast('השם נשמר',false)}
    else{if(!await idle()){b.disabled=false;return}
-    if(x==='create'){const c=await rpc('wm_create',{p_name:n,p_from:s.from?code:null});menus.push({code:c,name:n,people:1});close();await go(c);toast('התפריט נוצר. קישור הזמנה נמצא ב"ניהול".',false)}
+    if(x==='create'){const c=await rpc('wm_create',{p_name:n,p_from:s.from?code:null});menus.push({code:c,name:n,people:1});close();await go(c);toast('התפריט נוצר. קישור ההזמנה נמצא בהגדרות, תחת שיתוף.',false)}
     else{await rpc('wm_leave',{p_code:s.c});menus=menus.filter(m=>m.code!==s.c);close();if(want===s.c)await go(menus[0]?.code||'');else{gen++;chips()}toast('התפריט הוסר',false)}}
   }catch(e){b.disabled=false;toast('הפעולה לא הצליחה. כדאי לנסות שוב.',false)}})();return}
- if(x==='out'){close();sb.auth.signOut({scope:'local'}).finally(()=>{del('weekly-menu-auth');leave()})}
+ if(x==='out'){close();(push.on?Promise.race([pushOff().catch(()=>{}),new Promise(f=>setTimeout(f,4000))]):Promise.resolve()).then(()=>sb.auth.signOut({scope:'local'}).finally(()=>{del('weekly-menu-auth');leave()}))}
  if(x==='close')close();if(x==='free')put(S.v.trim());
  if(x==='del'){const M=meal(S.m),i=S.i;close();commit([cur],()=>M.items.splice(i,1),'הפריט נמחק')}
  if(x==='delmeal'){const id=S.m;close();commit([cur],()=>days[cur].meals=days[cur].meals.filter(m=>m.id!==id),'הארוחה נמחקה')}
@@ -234,7 +335,7 @@ $('sh').onclick=e=>{const b=e.target.closest('button');if(!b)return;const x=b.da
   commit(ds,()=>ds.forEach(d=>{const M=days[d].meals.find(m=>m.id===id);if(M){M.time=s.time;if(d===cur)M.name=name}else if(!s.m)days[d].meals.push({id,kind:'s',name,time:s.time,items:[]})}),s.m?'הארוחה עודכנה':'נוספה ארוחה')}
  if(x==='docopy'){const to=S.to,d=S.d;if(!to.length)return;close();commit(to,()=>to.forEach(t=>days[t]=copy(days[d])),'היום הועתק')}
 };
-const cache=()=>user&&ls('wm-days2',JSON.stringify({u:user.id,code,menus,days,marks:[...marks]}));
+const cache=()=>user&&ls('wm-days2',JSON.stringify({u:user.id,code,menus,days,acts,remind,marks:[...marks]}));
 async function pull(){
  if(!user||pulling||S||mp)return;pulling=1;const u=user.id;let w=want;
  try{
@@ -249,13 +350,15 @@ async function pull(){
   let ch=!ready||code!==v.code;if(code!==v.code)for(const i in bad)delete bad[i];
   code=want=w=v.code;ls('wm-cur',code);chips();
   for(let i=0;i<7;i++)if(!busy[i]&&!bad[i]){const n=v.days[i]?.meals?v.days[i]:tmpl(i);if(JSON.stringify(n)!==JSON.stringify(days[i])){days[i]=n;ch=true}}
+  for(let i=0;i<7;i++)if(!busy['a'+i]&&!bad['a'+i]){const n=v.acts?.[i]?.items?v.acts[i]:noAct();if(JSON.stringify(n)!==JSON.stringify(acts[i])){acts[i]=n;ch=true}}
+  remind=v.remind;
   if(v.marks.length!==marks.size||v.marks.some(k=>!marks.has(k))){marks=new Set(v.marks);ch=true}
   ready=true;$('tabs').hidden=false;cache();if(ch)render();
   if(!Object.keys(bad).length)status('כל השינויים נשמרו')
  }catch(e){status(ready?'אין חיבור כרגע. מנסים שוב.':'אין חיבור. העריכה תיפתח כשיחזור החיבור.')}
  finally{pulling=0;if(user&&want!==w)pull()}
 }
-const panel=(t,m,h)=>{$('tabs').hidden=true;$('view').innerHTML=`<div class="sh" style="padding-inline:0"><h2>${t}</h2><p style="margin:0">${esc(m)}</p>${h}</div>`};
+const panel=(t,m,h)=>{$('tabs').hidden=$('nav').hidden=true;$('view').innerHTML=`<div class="sh" style="padding-inline:0"><h2>${t}</h2><p style="margin:0">${esc(m)}</p>${h}</div>`};
 function login(m){status('');$('acc').hidden=true;
  panel('כניסה לתפריט',m||(ls('wm-invite')?'קיבלתם הזמנה לתפריט משותף. מתחברים עם Google כדי להצטרף.':'מתחברים עם Google, והתפריט יופיע בכל מכשיר.'),'<button class="main" id="goo">התחברות עם Google</button>');
  $('goo').onclick=async()=>{$('goo').disabled=true;const{error}=await sb.auth.signInWithOAuth({provider:'google',options:{redirectTo:location.origin+location.pathname,queryParams:{prompt:'select_account'}}}).catch(error=>({error}));if(error)login('ההתחברות לא הצליחה. כדאי לנסות שוב.')}}
@@ -263,20 +366,20 @@ function ask(m){status('');
  panel('עוד אין תפריט בחשבון',m||'אפשר להצטרף עם קישור הזמנה, או ליצור תפריט חדש.','<label for="cd">קישור הזמנה<input id="cd" dir="ltr" autocomplete="off"></label><button class="main" id="cgo">הצטרפות</button><button class="btn" id="cnew">יצירת תפריט חדש</button>');
  $('cnew').onclick=()=>open({t:'new',name:'',from:false});
  $('cgo').onclick=()=>{const c=codeOf($('cd').value);if(!c)return ask('זה לא נראה כמו קישור הזמנה.');ls('wm-invite',c);status('טוען…');pull()}}
-function leave(){user=null;code=want=null;menus=[];ready=false;marks=new Set();undoS=[];for(const i in bad)delete bad[i];del('wm-days2');del('wm-invite');del('wm-cur');chips();login()}
-$('acc').onclick=()=>open({t:'acc'});
-function invite(){const c=codeOf(location.hash);if(c){ls('wm-invite',c);history.replaceState(null,'',location.pathname+location.search)}return c}
+function leave(){user=null;push.on=false;del('wm-push');remind=null;code=want=null;menus=[];ready=false;marks=new Set();undoS=[];for(const i in bad)delete bad[i];del('wm-days2');del('wm-invite');del('wm-cur');chips();login()}
+$('acc').onclick=()=>open({t:'set',sec:''});
+function invite(){const c=codeOf(location.hash);if(c){if(location.hash.startsWith('#act-')){view='act';cur=now();wk=0}ls('wm-invite',c);history.replaceState(null,'',location.pathname+location.search)}return c}
 function enter(u){if(user?.id===u.id)return;user=u;$('acc').hidden=false;
- try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7&&c.menus){days=c.days;menus=c.menus;code=want=c.code;chips();marks=new Set(c.marks);$('tabs').hidden=false;render()}}catch(e){}
- if(!code)$('view').innerHTML='';status('טוען את התפריט…');pull()}
+ try{const c=JSON.parse(ls('wm-days2'));if(c?.u===u.id&&c.days?.length===7&&c.menus){days=c.days;menus=c.menus;code=want=c.code;chips();if(c.acts?.length===7)acts=c.acts;remind=c.remind;marks=new Set(c.marks);$('tabs').hidden=false;render()}}catch(e){}
+ if(!code)$('view').innerHTML='';status('טוען את התפריט…');checkPush().catch(()=>{});pull()}
 if(!invite()&&!ls('wm-invite')&&ls('wm-code'))ls('wm-invite',ls('wm-code'));
 const failed=/[?&]error/.test(location.search);
 $('tabs').hidden=true;
 sb.auth.getSession().then(({data})=>{if(data.session)enter(data.session.user);else login(failed?'ההתחברות לא הושלמה. כדאי לנסות שוב.':'')},()=>login('ההתחברות לא הצליחה. כדאי לנסות שוב.'));
 sb.auth.onAuthStateChange((e,x)=>setTimeout(()=>{if(e==='SIGNED_IN'&&x)enter(x.user);if(e==='SIGNED_OUT'&&user)leave()},0));
-addEventListener('hashchange',()=>{if(invite()){if(user)pull();else login()}});
+addEventListener('hashchange',()=>{if(invite()){if(user){if(code)render();pull()}else login()}});
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
-addEventListener('online',()=>{Object.keys(bad).forEach(d=>save(+d));pull()});
+addEventListener('online',()=>{Object.keys(bad).forEach(d=>save(d));pull()});
 setInterval(()=>{if(!document.hidden)pull()},15000);
 }
 </script>
